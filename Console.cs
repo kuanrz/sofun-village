@@ -42,7 +42,7 @@ public class Choice : Button {
             e.Graphics.FillPolygon(brush,new[]{new Point(x-4,y-2),new Point(x+4,y-2),new Point(x,y+2)});
     }
 }
-public class Desk : Form {
+public partial class Desk : Form {
     readonly Color paper=Color.FromArgb(221,231,237), muted=Color.FromArgb(162,182,194), field=Color.FromArgb(31,45,57);
     public Panel body=new Panel();
     public bool fullscreen;
@@ -117,6 +117,7 @@ public class Desk : Form {
         ActionAt("Laptop fullscreen   F11",20,783,234,35,false,delegate{Full();});
         LabelAt("Esc exits fullscreen or closes output.",267,783,237,35,9,muted,false);
         route.SelectedIndexChanged+=delegate{if(!loading){Stop();RefreshDraft();}};
+        CreateLayout();
         loading=false;UpdateFixture();
         KeyDown+=Shortcut;
         if(!test){
@@ -134,9 +135,9 @@ public class Desk : Form {
         var b=new Choice{AccessibleName=items[0]==Room.Names[0]?"View":items[0]==Room.Fixtures[0]?"Object":"Output",BackColor=field,ForeColor=paper,Font=new Font("Segoe UI",10)};
         b.Items.AddRange(items);b.SelectedIndex=0;b.SetBounds(x,y,w,33);body.Controls.Add(b);return b;
     }
-    void ActionAt(string text,int x,int y,int w,int h,bool primary,Action action){
+    Button ActionAt(string text,int x,int y,int w,int h,bool primary,Action action){
         var b=new Button{Text=text,BackColor=primary?Projection.Mint:field,ForeColor=primary?BackColor:paper,FlatStyle=FlatStyle.Flat,Font=new Font("Segoe UI",10,FontStyle.Bold),UseVisualStyleBackColor=false};
-        b.FlatAppearance.BorderSize=0;b.SetBounds(x,y,w,h);b.Click+=delegate{action();};body.Controls.Add(b);
+        b.FlatAppearance.BorderSize=0;b.SetBounds(x,y,w,h);b.Click+=delegate{action();};body.Controls.Add(b);return b;
     }
     void Shortcut(object sender,KeyEventArgs e){
         if(e.KeyCode==Keys.F5)Present();
@@ -200,9 +201,13 @@ public class Desk : Form {
     string[] Fields(){return values.Select(v=>v.Text).ToArray();}
     public Room RefreshDraft(){
         if(loading)return null;
+        UpdateLayoutControls();
         values[9].Enabled=mode.SelectedIndex>=4 && mode.SelectedIndex<=6;
         try{
             var r=Room.Parse(Fields(),mode.SelectedIndex,fixture.SelectedIndex);
+            if(r.Pattern!=0 && r.Pattern!=3){
+                r.Arrange(Placement());DescribeLayout(r);
+            }
             r.Visible=showObject.Checked;
             var targets=routes[route.SelectedIndex];
             if(r.Fixture==4 && (targets.Length>0 || Images.Reference==null))throw new FormatException("Photo preview requires the original local reference and laptop mode.");
@@ -277,10 +282,11 @@ public class Desk : Form {
         outputs.Clear();fullscreen=false;live=null;dark=false;status.Text="OUTPUT CLOSED";closing=false;
     }
     public void Save(){
-        if(RefreshDraft()==null)return;
+        var room=RefreshDraft();if(room==null)return;
         try{
+            room.Arrange(Placement());
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            File.WriteAllLines(file+".tmp",new[]{"SV1",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}.Concat(Fields()));
+            File.WriteAllLines(file+".tmp",new[]{"SV2",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}.Concat(Fields()).Concat(Placement()));
             if(File.Exists(file))File.Replace(file+".tmp",file,file+".bak");else File.Move(file+".tmp",file);
             status.Text="ROOM SAVED";
         }catch(Exception e){Error(e.Message);}
@@ -289,11 +295,16 @@ public class Desk : Form {
         foreach(string path in new[]{file,file+".bak"}){
             try{
                 var a=File.ReadAllLines(path);
-                if(a.Length!=14 || a[0]!="SV1" || (a[3]!="1" && a[3]!="0"))continue;
+                bool legacy=a.Length==14 && a[0]=="SV1";
+                if(!legacy && (a.Length!=21 || a[0]!="SV2"))continue;
+                if(a[3]!="1" && a[3]!="0")continue;
+                var placement=legacy?Room.Defaults:a.Skip(14).ToArray();
                 int p=int.Parse(a[1]),f=int.Parse(a[2]);
-                Room.Parse(a.Skip(4).ToArray(),p,f);
+                var saved=Room.Parse(a.Skip(4).Take(10).ToArray(),p,f);
+                if(!legacy || (p!=0 && p!=3))saved.Arrange(placement);
                 loading=true;
                 for(int i=0;i<10;i++)values[i].Text=a[4+i];
+                SetPlacement(placement);
                 mode.SelectedIndex=p;fixture.SelectedIndex=f;showObject.Checked=a[3]=="1";
                 loading=false;UpdateFixture();status.Text=path==file?"ROOM LOADED":"BACKUP LOADED";return;
             }catch(Exception){loading=false;}

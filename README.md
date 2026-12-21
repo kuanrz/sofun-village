@@ -1,8 +1,12 @@
-# SOFUN Village
+﻿# SOFUN Village
 
 Windows 3D range projection simulator · Projection prototype · [Linear](https://linear.app/kuanrz/project/sofun-village-da5d42c7cb52)
 
 One continuous scene, independent of the number of displays. The operator edits a private preview on the laptop and presses **Show** to publish it to the wall. **Blank** immediately blacks out every connected output. The first release covers visual simulation only. No scoring, weapon interfaces or shot detection.
+
+## Figure layout · KUA-86
+
+The projection desk now supports even lanes, physical centre intervals and clear shoulder gaps. See [START HERE](START%20HERE.txt) for units, per-person input and vertical anchors. The layout uses the entire calibrated wall before splitting across displays. All figures share the selected artwork and range. SV2 room files retain layout settings and SV1 files load as one figure. Offscreen checks cover spacing, asymmetric widths, floor and top positions, changes of range, invalid draft isolation, rendering and room migration. Next verify the physical distance between projected centres on the intended wall.
 
 ## Run the projection prototype · KUA-85
 

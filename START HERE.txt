@@ -1,4 +1,4 @@
-SOFUN Village | Windows x64
+﻿SOFUN Village | Windows x64
 
 Extract the entire folder. Double-click SOFUN Village.exe. No installer, network or projector required. The optional local-packs folder contains the original private phone screenshot. Keep it private. The executable works without it.
 
@@ -8,3 +8,10 @@ Extract the entire folder. Double-click SOFUN Village.exe. No installer, network
 4. With projectors, set Windows to Extend and keep the laptop primary. Select an external output, use Identify, then Show. Span expects equal resolution, equal physical tiles and no overlap. An ordinary HDMI splitter repeats one image.
 
 The photo preview uses an approximate crop of the supplied screenshot. British comparison dimensions only. No verified SAF sizing or official figure pack. Distances affect the reference size. Backgrounds are photographic scenery with no surveyed depth. Pan rotates only the three 360-degree scenes. To screen is the perpendicular distance. Positive X is right, positive Y is up. Offset is horizontal percent of screen width.
+
+FIGURE LAYOUT
+Choose a scene and object, then Figure layout. Opening the layout from Grid or Identify selects Size check in the draft. The buttons place 1, 2, 3, 4, 6 or 8 figures in equal lanes. Type any count from 1 to 100. Use Show to apply changes. Back to screen settings returns to calibration.
+
+For physical spacing, select Centre to centre or Shoulder to shoulder. Enter metres. Use a single number for everyone or space-separated values from left to right. For three shooters enter two gaps and three shoulder widths. Replace the editable 0.45 m example with measured widths. Each centre interval equals the clear gap plus half of each neighbour's width. The row is centred between the outermost centres. Use Offset % to move the whole row. Changing simulated range scales each object independently of spacing.
+
+Bottom above floor uses the physical height of each figure's lower edge. Enter the height of the lit screen's bottom above the floor too. Top below screen edge uses the distance down from the lit top edge to each figure's top. Enter one height for all or one per figure. The preview must fit the measured wall. Save room stores the layout.

@@ -52,6 +52,44 @@ static class Checks {
                 d.Toggle();Check(d.outputs[0].Surface.Frame==d.live,"restore");
                 d.Save();d.values[3].Text="200";d.Save();
                 File.WriteAllText(temp,"corrupt");d.LoadRoom();Check(d.values[3].Text=="100","backup recovery");
+                var legacy=File.ReadAllLines(temp+".bak").Take(14).ToArray();legacy[0]="SV1";
+                d.SwitchPanel();d.countBox.Text="2";
+                var pair=d.draft.Frame;
+                Check(pair.Count==2 && Close(pair.Centres[0],1) && Close(pair.Centres[1],3),"even pair");
+                d.countBox.Text="3";
+                Check(Close(d.draft.Frame.Bounds(1501,800,1).Left+d.draft.Frame.Bounds(1501,800,1).Width/2,750.5),"odd centre");
+                d.spacingMode.SelectedIndex=1;d.gapsBox.Text="1 1.5";
+                Check(Close(d.draft.Frame.Centres[1],1.75),"custom steps");
+                d.spacingMode.SelectedIndex=2;d.widthsBox.Text="0.4 0.5 0.6";
+                Check(Close(d.draft.Frame.Centres[1]-d.draft.Frame.Centres[0],1.45) && Close(d.draft.Frame.Centres[2]-d.draft.Frame.Centres[1],2.05),"clear gaps");
+                d.anchorMode.SelectedIndex=1;d.floorBox.Text="0.5";d.heightBox.Text="1 1.2 1";
+                Check(Close(d.draft.Frame.Tops[1],1.5),"floor");
+                d.anchorMode.SelectedIndex=2;d.heightBox.Text="1.6 1.5 1.6";
+                Check(Close(d.draft.Frame.Tops[1],1.5),"top");
+                d.Present();var row=d.live;
+                d.values[3].Text="300";
+                Check(Close(d.draft.Frame.Centres[0],row.Centres[0]) && Close(d.draft.Frame.WallH,row.WallH/3),"range independent");
+                d.values[3].Text="100";d.Save();
+                foreach(string gap in new[]{"4","-1","1 1 1","NaN",""}){
+                    d.gapsBox.Text=gap;d.Present();Check(d.live==row && d.draft.Frame==null,"preserve row "+gap);
+                }
+                d.LoadRoom();Check(d.draft.Frame.Count==3 && Close(d.draft.Frame.Centres[2],3.75) && Close(d.draft.Frame.Tops[1],1.5),"layout reload");
+                d.heightBox.Text="2.24";Check(d.draft.Frame==null,"reject offscreen");
+                d.heightBox.Text="0.5";d.widthsBox.Text="0";Check(d.draft.Frame==null,"reject invalid width");
+                d.spacingMode.SelectedIndex=1;d.gapsBox.Text="0.01";Check(d.draft.Frame==null,"reject overlap");
+                d.gapsBox.Text="1";
+                using(var img=new Bitmap(1600,900))
+                using(var g=Graphics.FromImage(img)){
+                    Projection.Paint(g,img.Size,d.draft.Frame,false,0,1);
+                    Check(new[]{400,800,1200}.All(x=>img.GetPixel(x,210).ToArgb()==Projection.Mint.ToArgb()) && img.GetPixel(600,210).ToArgb()!=Projection.Mint.ToArgb(),"three rendered centres");
+                }
+                d.countBox.Text="2";d.gapsBox.Text="4";d.values[0].Text="6";
+                Check(Close(d.draft.Frame.Centres[0],1)&&Close(d.draft.Frame.Centres[1],5),"4 m centres");
+                d.spacingMode.SelectedIndex=2;d.widthsBox.Text="0.45";
+                Check(Close(d.draft.Frame.Centres[1]-d.draft.Frame.Centres[0],4.45),"4 m clear");
+                File.WriteAllLines(temp,legacy);d.LoadRoom();
+                Check(d.draft.Frame.Count==1 && d.spacingMode.SelectedIndex==0 && Close(d.draft.Frame.Centres[0],2),"SV1 migration");
+                d.SwitchPanel();
                 d.fixture.SelectedIndex=1;Check(Close(d.draft.Frame.WallH,.05725),"UK11");
                 d.fixture.SelectedIndex=2;Check(Close(d.draft.Frame.WallH,.0285),"UK12");
                 d.fixture.SelectedIndex=0;d.mode.SelectedIndex=7;d.showObject.Checked=false;
@@ -60,6 +98,14 @@ static class Checks {
                 d.body.CreateControl();
                 Snap(d.body,"desk");
                 using(var img=new Bitmap("build/desk.png"))Check(img.GetPixel(65,750).ToArgb()==Projection.Mint.ToArgb(),"control panel render");
+                d.Present();d.SwitchPanel();d.countBox.Text="3";d.spacingMode.SelectedIndex=2;
+                d.widthsBox.Text="0.4 0.5 0.6";d.gapsBox.Text="0.8 1.2";
+                d.anchorMode.SelectedIndex=1;d.floorBox.Text="0.3";d.heightBox.Text="1.0 1.2 1.0";
+                d.values[3].Text="10";
+                Check(!d.values[0].Visible && d.gapsBox.Visible,"only layout controls");
+                Snap(d.body,"layout");
+                d.LoadRoom();d.SwitchPanel();d.mode.SelectedIndex=7;d.showObject.Checked=false;
+                Check(d.values[0].Visible && !d.gapsBox.Visible,"only screen controls");
                 d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==Screen.PrimaryScreen.Bounds,"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);

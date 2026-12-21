@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 using System.Collections.Generic;
 
-public class Room {
+public partial class Room {
     public double Width, Height, Eye, Range, X, Y, ObjectW, ObjectH, Position, Yaw;
     public bool Visible=true;
     public int Pattern, Fixture;
@@ -48,9 +48,11 @@ public class Room {
     }
     public double WallW {get{return ObjectW*.001*Eye/Range;}}
     public double WallH {get{return ObjectH*.001*Eye/Range;}}
-    public RectangleF Bounds(double w,double h) {
+    public RectangleF Bounds(double w,double h,int i=0) {
         double pw=w*WallW/Width,ph=h*WallH/Height;
-        return new RectangleF((float)(w*(.5+Position/100)-pw/2),(float)((h-ph)/2),(float)pw,(float)ph);
+        double cx=Centres==null?.5+Position/100:Centres[i]/Width;
+        double top=Tops==null?(h-ph)/2:h*Tops[i]/Height;
+        return new RectangleF((float)(w*cx-pw/2),(float)top,(float)pw,(float)ph);
     }
 }
 public static class Projection {
@@ -121,12 +123,14 @@ public static class Projection {
                         g.DrawLine(fine,0,y,w,y);
                     }
                 }
-                RectangleF b=r.Bounds(w,h);
                 if(r.Visible || r.Pattern==1) {
+                for(int i=0;i<r.Count;i++){
+                RectangleF b=r.Bounds(w,h,i);
                 if(r.Fixture==4 && Images.Reference!=null) {
                     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
                     g.DrawImage(Images.Reference,b,new RectangleF(396,720,89,230),GraphicsUnit.Pixel);
                 }else g.FillRectangle(mint,b);
+                }
                 if(r.Fixture!=0){
                     string badge=r.Fixture==4?"PHOTO PREVIEW · UK SIZE":"REFERENCE BOUNDS ONLY";
                     var label=g.MeasureString(badge,font);
