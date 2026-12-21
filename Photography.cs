@@ -53,22 +53,4 @@ static class Photography {
         }
         Scenery.Cover(g,cached,w,h,.5f,.5f);
     }
-    public static void Weather(Graphics g,Room r,int w,int h){
-        if(r.Pattern<4 || r.Weather==0 || r.Pattern==8 || r.Pattern==12)return;
-        bool fog=r.Weather>=2;
-        using(var veil=new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0,0,w,h),
-            fog?Color.FromArgb(145,175,185,188):Color.FromArgb(67,36,57,76),
-            fog?Color.FromArgb(56,182,192,194):Color.FromArgb(35,31,43,53),90f))
-            g.FillRectangle(veil,0,0,w,h);
-        if(r.Weather==2)return;
-        var rand=new Random(384);
-        float scale=h/1080f;
-        using(var pen=new Pen(Color.FromArgb(78,218,232,241),Math.Max(.65f,scale*.8f))){
-            for(int i=0;i<Math.Min(18000,1650f*w/h);i++){
-                float x=(float)rand.NextDouble()*w,y=(float)rand.NextDouble()*h;
-                float length=scale*rand.Next(6,27);
-                g.DrawLine(pen,x,y,x-length*.23f,y+length);
-            }
-        }
-    }
 }

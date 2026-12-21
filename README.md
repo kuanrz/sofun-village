@@ -4,6 +4,14 @@ Windows 3D range projection simulator · Projection prototype · [Linear](https:
 
 One continuous scene, independent of the number of displays. The operator edits a private preview on the laptop and presses **Show** to publish it to the wall. **Blank** immediately blacks out every connected output. The first release covers visual simulation only. No scoring, weapon interfaces or shot detection.
 
+## Moving weather and saved setups · KUA-89
+
+Select outdoor weather and adjust intensity from 0 to 100%. A shared clock drives the rain and drifting fog across the wall. Each active surface caches its fixed scene and figures. The timer skips hidden or minimized views, stops when idle and slows down for four or fewer logical processors, larger canvases and expensive frames. The operator previews changes before pressing Show.
+
+Save as… creates a named local preset. Presets recalls it privately. SV5 adds intensity and the preset name. SV1–SV4 still load. The app saves valid edits separately after 700 ms or on close and restores them on startup in laptop preview. Imported pictures remain local. See [operator instructions](START%20HERE.txt) for transfers.
+
+Hidden checks cover motion, cache reuse, figure bounds, throttling, private preset recall and restart recovery. See build/motion.png and build/checks.txt. Physical projector seams and performance on lower-end hardware still need field verification.
+
 ## Fixed photography, weather and figure measurements · KUA-88
 
 The four shortcuts now open photographs. All views have a fixed camera. The View menu retains earlier scenes and adds Bishan Park by night. See [credits and licence links](SOURCES.txt) and [instructions](START%20HERE.txt). The UK chart supplies working defaults only. Saved SV1 to SV3 rooms retain their measured dimensions. SV4 adds weather and a local picture identifier. Imported images stay on the PC.

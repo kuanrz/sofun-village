@@ -275,6 +275,41 @@ static class Checks {
                     }
                 }
                 Check(results.Count>=3,"weather effects");
+                d.Go(0);Snap(d.body,"motion");
+                for(int effect=1;effect<=3;effect++){
+                    d.weather.SelectedIndex=effect;
+                    d.intensity.Value=0;
+                    Check(!d.draft.Frame.Moving,"zero intensity");
+                    d.intensity.Value=78;
+                    using(var view=new Canvas{Size=new Size(640,360),Frame=d.draft.Frame})
+                    using(var before=new Bitmap(640,360))
+                    using(var after=new Bitmap(640,360)){
+                        view.CreateControl();
+                        view.Time=.25;view.DrawToBitmap(before,view.ClientRectangle);
+                        view.Time=1.5;view.DrawToBitmap(after,view.ClientRectangle);
+                        int changes=0;
+                        for(int x=0;x<640;x+=7)for(int y=0;y<360;y+=7)
+                            if(before.GetPixel(x,y)!=after.GetPixel(x,y))changes++;
+                        Check(changes>20 && view.Builds==1 && view.Frame.Bounds(1280,720)==previousRect,"weather moves on fixed layer "+effect);
+                    }
+                }
+                Check(Desk.FrameDelay(2000000,0,4)>=66 && Desk.FrameDelay(32000000,0,8)>=100 && Desk.FrameDelay(2000000,70,8)>=140,"weather throttling");
+                Invalid(delegate{d.SavePreset("../escape");});
+                var v4=File.ReadAllLines(temp).Take(25).ToArray();v4[0]="SV4";
+                File.WriteAllLines(temp,v4);
+                using(var previousDesk=new Desk(true,temp))Check(previousDesk.intensity.Value==55 && Close(previousDesk.draft.Frame.Eye,3.048),"SV4 restart");
+                var priorOutput=d.live;
+                d.SavePreset("Hall A");
+                d.values[2].Text="4";d.SavePreset("Hall B");
+                d.LoadPreset("Hall A");
+                Check(Close(d.draft.Frame.Eye,3.048) && d.live==priorOutput,"private recall");
+                d.values[2].Text="4.1";d.values[2].Text="";d.FlushResume();
+                using(var restored=new Desk(true,temp)){
+                    Check(Close(restored.draft.Frame.Eye,4.1) && restored.route.SelectedIndex==0 && restored.intensity.Value==78 && restored.weather.SelectedIndex==3,"resume last valid setup");
+                    restored.LoadPreset("Hall B");Check(Close(restored.draft.Frame.Eye,4),"second preset");
+                    restored.LoadPreset("Hall A");Check(Close(restored.draft.Frame.Eye,3.048),"saved setup protected");
+                }
+                d.LoadPreset("Hall A");
                 d.mode.SelectedIndex=12;Check(!d.weather.Enabled,"dry indoor");
                 d.mode.SelectedIndex=13;d.Present();var applied=d.live;
                 var input=Path.ChangeExtension(temp,"png");
@@ -304,6 +339,12 @@ static class Checks {
             File.WriteAllText("build/checks.txt","PASS "+n+" checks. Hidden forms, no desktop input. Local reference: "+(Images.Reference!=null));
             return 0;
         }catch(Exception ex){File.WriteAllText("build/checks.txt","FAIL after "+n+" checks. "+ex);return 1;}
-        finally{if(File.Exists(temp))File.Delete(temp);if(File.Exists(temp+".bak"))File.Delete(temp+".bak");if(Directory.Exists(Path.GetDirectoryName(temp)))Directory.Delete(Path.GetDirectoryName(temp));}
+        finally{
+            var folder=Path.Combine(Path.GetDirectoryName(temp),"presets");
+            if(Directory.Exists(folder)){
+                foreach(var path in Directory.GetFiles(folder,"p-*.txt*"))File.Delete(path);
+                Directory.Delete(folder);
+            }
+            if(File.Exists(temp))File.Delete(temp);if(File.Exists(temp+".bak"))File.Delete(temp+".bak");if(Directory.Exists(Path.GetDirectoryName(temp)))Directory.Delete(Path.GetDirectoryName(temp));}
     }
 }

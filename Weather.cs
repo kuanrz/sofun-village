@@ -1,0 +1,121 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+
+public partial class Room {
+    public int Intensity=55;
+    public bool Moving {get{return Pattern>=4 && Pattern!=8 && Pattern!=12 && Weather!=0 && Intensity>0;}}
+}
+
+static class Atmosphere {
+    // Periodic noise across the entire wall. Cache a small alpha map, not a screen-sized cloud layer.
+    static Bitmap Clouds(int level){
+        const int w=256,h=96;
+        var result=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
+        var data=new int[w*h];
+        var random=new Random(118);
+        double[] field=new double[data.Length];
+        for(int n=4;n<=64;n*=2){
+            int rows=n/2;
+            double[] noise=new double[n*(rows+1)];
+            for(int i=0;i<noise.Length;i++)noise[i]=random.NextDouble()-.5;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                double u=x*n/(double)w,v=y*rows/(double)h;
+                int a=(int)u,b=(int)v*n,c=(a+1)%n;
+                u-=a;v-=Math.Floor(v);u*=u*(3-2*u);v*=v*(3-2*v);
+                field[y*w+x]+=((noise[b+a]*(1-u)+noise[b+c]*u)*(1-v)+(noise[b+a+n]*(1-u)+noise[b+c+n]*u)*v)*2/Math.Sqrt(n);
+            }
+        }
+        for(int i=0;i<data.Length;i++){
+            double y=(i/w)/(double)h;
+            int a=(int)(Math.Max(0,Math.Min(236,115+78*Math.Sin(y*Math.PI)+field[i]*114-55*y))*level/100);
+            data[i]=(a<<24)|((a*192/255)<<16)|((a*204/255)<<8)|(a*207/255);
+        }
+        var bits=result.LockBits(new Rectangle(0,0,w,h),ImageLockMode.WriteOnly,result.PixelFormat);
+        try{Marshal.Copy(data,0,bits.Scan0,data.Length);}finally{result.UnlockBits(bits);}
+        return result;
+    }
+    sealed class Mist {
+        public Bitmap Image;
+        public int Level;
+    }
+    static readonly Mist[] layers={new Mist(),new Mist()};
+    static void Fog(Graphics g,int w,int h,int level,double time){
+        var layer=layers.FirstOrDefault(m=>m.Level==level) ?? layers[1];
+        if(layer!=layers[0]){layers[1]=layers[0];layers[0]=layer;}
+        if(layer.Level!=level){
+            if(layer.Image!=null)layer.Image.Dispose();
+            layer.Image=Clouds(level);layer.Level=level;
+        }
+        int period=Math.Min(w,2*h);
+        float drift=(float)((time*h*.037)%period);
+        using(var brush=new TextureBrush(layer.Image,WrapMode.Tile)){
+            brush.TranslateTransform(drift,(float)(h*.017*Math.Sin(time*.24))-h*.03f);
+            brush.ScaleTransform(period/256f,h*1.06f/96);
+            g.FillRectangle(brush,0,0,w,h);
+        }
+    }
+    static readonly float[] drops=Seeds();
+    static float[] Seeds(){
+        var random=new Random(384);
+        return Enumerable.Range(0,32000).Select(i=>(float)random.NextDouble()).ToArray();
+    }
+    public static void Draw(Graphics g,Room r,int w,int h,double time){
+        if(!r.Moving)return;
+        if(r.Weather>=2)Fog(g,w,h,r.Intensity,time);
+        if(r.Weather==2)return;
+        if(r.Weather==1)using(var tint=new SolidBrush(Color.FromArgb(r.Intensity*2/3,36,57,76)))g.FillRectangle(tint,0,0,w,h);
+        int n=Math.Min(8000,Math.Max(1,(int)(r.Intensity*19.0*w/h)));
+        var bounds=g.VisibleClipBounds;
+        using(var rain=new Pen(Color.FromArgb(45+r.Intensity/2,225,237,248),Math.Max(.8f,h/1160f))){
+            for(int i=0;i<n*4;i+=4){
+                double fall=drops[i]+time*(.54+.64*drops[i+1]);
+                float y=(float)((fall-Math.Floor(fall))*1.04-.04)*h;
+                float x=drops[i+2]*w-y*.19f;
+                x-=w*(float)Math.Floor(x/w);
+                if(x<bounds.Left || x>bounds.Right+h*.01f)continue;
+                float length=h*(.005f+.017f*drops[i+3]);
+                g.DrawLine(rain,x,y,x-length*.19f,y+length);
+            }
+        }
+    }
+}
+
+public partial class Desk {
+    readonly Timer animation=new Timer{Interval=40};
+    readonly Stopwatch clock=Stopwatch.StartNew();
+    void SetupAnimation(){
+        animation.Tick+=delegate{
+            double now=clock.Elapsed.TotalSeconds;
+            int screens=0;long pixels=0;
+            foreach(var view in outputs.Select(o=>o.Surface).Concat(new[]{draft})){
+                var window=view.FindForm();
+                if(window==null || !view.Visible || view.Frame==null || !view.Frame.Moving || window.WindowState==FormWindowState.Minimized)continue;
+                view.Time=now;
+                pixels+=(long)view.Width*view.Height;
+                screens++;
+                view.Refresh();
+            }
+            if(screens==0){animation.Stop();return;}
+            int cost=(int)((clock.Elapsed.TotalSeconds-now)*1000);
+            int interval=FrameDelay(pixels,cost,Environment.ProcessorCount);
+            if(interval>animation.Interval || animation.Interval-interval>12)
+                animation.Interval=Math.Max(interval,animation.Interval-8);
+        };
+        Resize+=delegate{SyncAnimation();};
+        Disposed+=delegate{animation.Dispose();};
+    }
+    internal static int FrameDelay(long pixels,int cost,int cpus){
+        int minimum=pixels>14000000?100:pixels>4500000 || cpus<=4?66:33;
+        return Math.Min(250,Math.Max(minimum,cost*2));
+    }
+    void SyncAnimation(){
+        if(testing || IsDisposed || Disposing)return;
+        animation.Enabled=(draft.Frame!=null && draft.Frame.Moving) || (!dark && live!=null && live.Moving);
+    }
+}

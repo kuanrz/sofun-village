@@ -63,7 +63,7 @@ public static class Projection {
         int w=Math.Max(1,(int)Math.Round(r.Width*f)),h=Math.Max(1,(int)Math.Round(r.Height*f));
         return new Rectangle((s.Width-w)/2,(s.Height-h)/2,w,h);
     }
-    public static void Paint(Graphics g,Size size,Room r,bool preview,int index,int count,Bitmap photo=null) {
+    public static void Paint(Graphics g,Size size,Room r,bool preview,int index,int count,Bitmap photo=null,bool weather=true) {
         g.Clear(Color.Black);
         if(r==null || size.Width<2 || size.Height<2)return;
         Rectangle v=preview?Fit(size,r):new Rectangle(Point.Empty,size);
@@ -134,20 +134,29 @@ public static class Projection {
                 }else g.FillRectangle(mint,b);
                 }
                 }
-                Photography.Weather(g,r,w,h);
+                if(weather)Atmosphere.Draw(g,r,w,h,0);
             }
         }
         g.Restore(state);
     }
 }
 public class Canvas : Panel {
-    public Room Frame;
+    Bitmap still;
+    Room frame;
+    bool fitted;
+    public double Time;
+    public int Builds;
+    void ReleaseStill(){if(still!=null){still.Dispose();still=null;}}
+    public Room Frame {
+        get{return frame;}
+        set{if(frame!=value){ReleaseStill();frame=value;}}
+    }
     public int Index,Count=1;
     public bool Preview=true,Diagram;
     public Canvas(){ DoubleBuffered=true; ResizeRedraw=true; BackColor=Color.Black; }
     Bitmap photo;
     Room cached;
-    protected override void Dispose(bool disposing){if(disposing && photo!=null)photo.Dispose();base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing){ReleaseStill();if(photo!=null)photo.Dispose();}base.Dispose(disposing);}
     protected override void OnPaint(PaintEventArgs e){
         if(Frame!=null && Frame.Pattern>=4 && Frame.Pattern<=6 && Width>1 && Height>1){
             var size=Preview?Projection.Fit(ClientSize,Frame).Size:ClientSize;
@@ -157,7 +166,24 @@ public class Canvas : Panel {
                 cached=Frame;
             }
         }else if(photo!=null){photo.Dispose();photo=null;}
-        Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,photo);
+        if(Frame!=null && Frame.Moving && Width>1 && Height>1){
+            if(still==null || still.Size!=ClientSize || fitted!=Preview){
+                ReleaseStill();
+                fitted=Preview;
+                still=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using(var g=Graphics.FromImage(still))Projection.Paint(g,ClientSize,Frame,Preview,Index,Count,photo,false);
+                Builds++;
+            }
+            var state=e.Graphics.Save();
+            e.Graphics.CompositingMode=CompositingMode.SourceCopy;
+            e.Graphics.DrawImageUnscaled(still,0,0);
+            e.Graphics.CompositingMode=CompositingMode.SourceOver;
+            var area=Preview?Projection.Fit(ClientSize,Frame):ClientRectangle;
+            e.Graphics.SetClip(area);
+            e.Graphics.TranslateTransform(area.Left-Index*area.Width,area.Top);
+            Atmosphere.Draw(e.Graphics,Frame,area.Width*Count,area.Height,Time);
+            e.Graphics.Restore(state);
+        }else Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,photo);
         if(Diagram && Frame!=null){
             var v=Projection.Fit(ClientSize,Frame);
             using(var ring=new Pen(Projection.Mint,1.5f)){

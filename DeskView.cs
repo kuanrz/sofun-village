@@ -55,6 +55,8 @@ public partial class Desk {
     public int page;
     string published="";
     public Choice light,measureMode,weather;
+    public TrackBar intensity;
+    Label intensityText;
     public Measurements measure=new Measurements();
     void ChangeUnits(){
         bool was=loading;loading=true;
@@ -62,7 +64,7 @@ public partial class Desk {
         RefreshDraft();
     }
     public CheckBox showObject=new CheckBox();
-    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),artId}));}
+    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),intensity.Value.ToString(),artId}));}
     TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
         return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
     }
@@ -77,8 +79,8 @@ public partial class Desk {
         UI.Text(head,"SOFUN Village",22,0,180,64,22,true);
         measureMode=UI.Pick(head,"Room units",new[]{"Metres","Inches"},198,14,109);
         notice=UI.Text(head,"",320,0,130,64,13);
-        saveRoom=UI.Action(head,"Save room",0,14,108,36,Save);
-        loadRoom=UI.Action(head,"Load room",0,14,108,36,LoadRoom);
+        saveRoom=UI.Action(head,"Save as…",0,14,108,36,SaveAs);
+        loadRoom=UI.Action(head,"Presets",0,14,108,36,ChoosePreset);
         calibrate=UI.Action(head,"Calibrate…",0,14,126,36,delegate{OpenGuide(false);});
         calibrate.ForeColor=UI.Green;calibrate.FlatAppearance.BorderColor=UI.Green;
         left=UI.Add(body,new Panel{BackColor=UI.Surface},0,65,520,460);
@@ -168,6 +170,9 @@ public partial class Desk {
         showObject.Font=UI.Type(14);showObject.Checked=true;showObject.Text="Show figures";showObject.ForeColor=UI.Ink;
         UI.Add(p,showObject,20,232,145,30);
         import=UI.Action(p,"Load picture…",186,231,154,32,PickPicture);
+        intensityText=UI.Text(p,"",20,335,120,42,14,true);
+        intensity=UI.Add(p,new TrackBar{Minimum=0,Maximum=100,Value=55,TickStyle=TickStyle.None,SmallChange=1,LargeChange=10,AccessibleName="Weather intensity (%)",AutoSize=false},136,345,204,32);
+        intensity.ValueChanged+=delegate{RefreshDraft();};
         sceneHint=UI.Text(p,"",20,338,320,48,13);
         Entry(p,6,"Width (mm)","1000",20,266,154);Entry(p,7,"Height (mm)","1000",186,266,154);
         Entry(p,9,"Panorama angle (°)","0",20,340,174);
@@ -228,7 +233,11 @@ public partial class Desk {
         UI.Group(values[9]).Visible=false;
         if(mode.SelectedIndex==16)light.Enabled=false;
         light.Text=mode.SelectedIndex==16?"Night":light.Items[light.SelectedIndex];
-        weather.Enabled=light.Enabled && mode.SelectedIndex!=8 && mode.SelectedIndex!=12;
+        weather.Enabled=mode.SelectedIndex>=4 && mode.SelectedIndex!=8 && mode.SelectedIndex!=12;
+        intensity.Visible=intensityText.Visible=weather.Enabled && weather.SelectedIndex!=0;
+        intensityText.Text="Intensity   "+intensity.Value+"%";
+        sceneHint.Visible=!weather.Enabled || weather.SelectedIndex==0;
+        SyncAnimation();
         bool sized=fixture.SelectedIndex!=0;
         UI.Group(values[6]).Visible=UI.Group(values[7]).Visible=sized;
         resetSize.Visible=sized && fixture.SelectedIndex!=3 && fixture.SelectedIndex!=5;
