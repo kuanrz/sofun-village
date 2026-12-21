@@ -5,17 +5,23 @@ $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
 New-Item -ItemType Directory -Force build | Out-Null
 Add-Type -AssemblyName System.Drawing
-foreach($item in Get-ChildItem -Path assets/*.jpg,assets/*.png){
+foreach($item in Get-ChildItem -Path assets/indoor_photo.jpg,assets/tyneham.jpg,assets/toa_payoh.jpg,assets/bukit_timah.jpg){
     $img=[Drawing.Image]::FromFile($item.FullName)
     try {
-        $thumb=$img.GetThumbnailImage(640,[int](640*$img.Height/$img.Width),$null,[IntPtr]::Zero)
+        $thumb=[Drawing.Bitmap]::new(480,[int](480*$img.Height/$img.Width))
+        $graphics=[Drawing.Graphics]::FromImage($thumb)
+        try {
+            $graphics.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $graphics.DrawImage($img,0,0,$thumb.Width,$thumb.Height)
+        } finally {$graphics.Dispose()}
         $file="$PSScriptRoot/build/$($item.BaseName).thumb"
         $thumb.Save($file,[Drawing.Imaging.ImageFormat]::Jpeg)
         $thumb.Dispose()
         $assets+="/resource:$file,$($item.BaseName).thumb"
     } finally {$img.Dispose()}
 }
-& $compiler /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest '/out:SOFUN Village.exe' /r:System.Drawing.dll /r:System.Windows.Forms.dll @assets Program.cs Projection.cs Console.cs DeskView.cs Guide.cs Measurements.cs Scenery.cs Layout.cs Panorama.cs Checks.cs
+$wpf="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/WPF"
+& $compiler "/r:$wpf/WindowsBase.dll" "/r:$wpf/PresentationCore.dll" /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest '/out:SOFUN Village.exe' /resource:SOURCES.txt,SOURCES.txt /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll @assets Program.cs Photography.cs Artwork.cs Projection.cs Console.cs DeskView.cs Guide.cs Measurements.cs Scenery.cs Layout.cs Panorama.cs Checks.cs
 if($LASTEXITCODE){throw "Compile failed ($LASTEXITCODE)"}
 if($Test){
     $p=Start-Process -FilePath "$PSScriptRoot\SOFUN Village.exe" -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait

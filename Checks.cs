@@ -65,7 +65,8 @@ static class Checks {
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
             using(var d=new Desk(true,temp)){
-                d.Present();
+                Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==(Images.Reference==null?1:4),"art default");
+                d.fixture.SelectedIndex=0;d.mode.SelectedIndex=9;d.Present();
                 Check(!d.Visible && d.outputs.Count==1 && !d.outputs[0].Visible && d.outputs[0].Surface.Preview,"hidden windows");
                 Directory.CreateDirectory(Path.GetDirectoryName(temp));
                 LargeDisplay(d.RefreshDraft(),Path.ChangeExtension(temp,"png"));
@@ -131,7 +132,7 @@ static class Checks {
                 Check(d.draft.Frame.Count==1 && d.spacingMode.SelectedIndex==0 && Close(d.draft.Frame.Centres[0],2),"SV1 migration");
                 d.SwitchPanel();
                 d.fixture.SelectedIndex=1;Check(Close(d.draft.Frame.WallH,.05725),"UK11");
-                d.fixture.SelectedIndex=2;Check(Close(d.draft.Frame.WallH,.0285),"UK12");
+                d.fixture.SelectedIndex=2;Check(Close(d.draft.Frame.WallH,.028),"UK12");
                 d.fixture.SelectedIndex=0;d.mode.SelectedIndex=7;d.showObject.Checked=false;
                 d.ClientSize=new Size(940,650);d.FitView();
                 var previous=d.live;
@@ -163,7 +164,9 @@ static class Checks {
                 d.body.Parent=null;
                 d.body.CreateControl();
                 d.showObject.Checked=true;
+                d.mode.SelectedIndex=15;d.fixture.SelectedIndex=Images.Reference==null?1:4;
                 Snap(d.body,"desk");
+                d.fixture.SelectedIndex=0;d.mode.SelectedIndex=9;
                 d.ClientSize=new Size(814,608);d.FitView();
                 Check(d.body.Height==608 && d.body.Width==814,"compact footprint");
                 d.Go(2);Snap(d.body,"compact");d.Go(0);
@@ -210,7 +213,7 @@ static class Checks {
                 d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==Screen.PrimaryScreen.Bounds,"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);
-                foreach(int view in new[]{0,1,2,3,4,5,6,7,8,9,10}){
+                foreach(int view in new[]{0,1,2,3,4,5,6,7,8,9,10,12,13,14,15,16}){
                     d.mode.SelectedIndex=view;d.Present();
                     Check(d.live.Pattern==view,"view "+view);
                     o.Surface.Size=new Size(800,450);Snap(o.Surface,"view"+view);
@@ -242,6 +245,60 @@ static class Checks {
                 Check(d.measureMode.SelectedIndex==1 && d.light.SelectedIndex==2 && Close(d.draft.Frame.ObjectW,457.2),"custom inches and lighting saved");
                 var v2=File.ReadAllLines(temp).Take(21).ToArray();v2[0]="SV2";File.WriteAllLines(temp,v2);d.LoadRoom();
                 Check(d.measureMode.SelectedIndex==0 && d.light.SelectedIndex==0 && Close(d.draft.Frame.ObjectH,914.4),"SV2 migration");
+                d.mode.SelectedIndex=13;
+                using(var display=new Bitmap(7680,4320))
+                using(var gpu=Graphics.FromImage(display)){
+                    Projection.Paint(gpu,display.Size,d.draft.Frame,false,0,1);
+                    int decoded=Photography.LoadedWidth;
+                    Check(decoded>=1024 && decoded<=8160 && display.GetPixel(9,15).A==255,"8K photograph output");
+                    File.WriteAllText("build/photo-output.txt","7680 x 4320, Tyneham JPEG decoded width "+decoded);
+                }
+                var sourceSize=new Size(8064,6048);
+                Check(Photography.Tier(sourceSize,900,500,4096)==1024 && Photography.Tier(sourceSize,1920,1080,4096)==2048,"preview tiers");
+                Check(Photography.Tier(sourceSize,3840,2160,4096)==4096 && Photography.Tier(sourceSize,7680,4320,4096)==8064,"native tiers");
+                Check(Photography.Tier(sourceSize,7680,4320,256)==1024 && Photography.Tier(sourceSize,7680,4320,850)==2048,"memory tiers");
+                d.mode.SelectedIndex=15;d.fixture.SelectedIndex=2;d.values[6].Text="480";d.values[7].Text="600";
+                d.values[3].Text="20";d.showObject.Checked=true;
+                d.Save();d.fixture.SelectedIndex=1;d.LoadRoom();
+                Check(d.draft.Frame.Artwork.Width<d.draft.Frame.Artwork.Height && Close(d.draft.Frame.ObjectH,600),"chart size retained");
+                Check(Close(d.draft.Frame.WallW,.48*3.048/20),"user figure scaling");
+                var previousRect=d.draft.Frame.Bounds(1280,720);
+                var results=new HashSet<Color>();
+                for(int k=0;k<4;k++){
+                    d.weather.SelectedIndex=k;
+                    using(var pic=new Bitmap(1280,720))
+                    using(var g=Graphics.FromImage(pic)){
+                        Projection.Paint(g,pic.Size,d.draft.Frame,false,0,1);
+                        Check(previousRect==d.draft.Frame.Bounds(1280,720),"weather placement");
+                        results.Add(pic.GetPixel(212,111));
+                        if(k==3)pic.Save("build/weather.png",ImageFormat.Png);
+                    }
+                }
+                Check(results.Count>=3,"weather effects");
+                d.mode.SelectedIndex=12;Check(!d.weather.Enabled,"dry indoor");
+                d.mode.SelectedIndex=13;d.Present();var applied=d.live;
+                var input=Path.ChangeExtension(temp,"png");
+                using(var image=new Bitmap(40,70)){
+                    image.SetPixel(5,5,Color.Orange);
+                    image.Save(input,ImageFormat.Png);
+                }
+                try{
+                    d.ImportPicture(input);d.Present();
+                    Check(d.draft.Frame==null && d.live==applied,"unsized art blocked");
+                    d.values[6].Text="400";d.values[7].Text="700";
+                    d.Save();d.fixture.SelectedIndex=0;d.fixture.SelectedIndex=5;
+                    Check(d.draft.Frame!=null && Close(d.draft.Frame.ObjectW,400),"custom size survives selection");
+                    d.weather.SelectedIndex=0;d.LoadRoom();
+                    Check(d.draft.Frame.Fixture==5 && d.draft.Frame.Weather==3 && d.draft.Frame.Artwork.GetPixel(5,5).ToArgb()==Color.Orange.ToArgb() && d.draft.Frame.Artwork.GetPixel(0,0).A==0,"custom art saved with alpha");
+                    Check(Close(d.draft.Frame.WallH,.7*3.048/20) && d.live==applied,"custom picture private and sized");
+                }finally{
+                    File.Delete(input);
+                    string dir=Path.Combine(Path.GetDirectoryName(temp),"pictures");
+                    if(Directory.Exists(dir)){
+                        foreach(string art in Directory.GetFiles(dir,"*.img"))File.Delete(art);
+                        Directory.Delete(dir);
+                    }
+                }
                 d.ResetRoutes();d.body.Dispose();Check(d.live==null && d.outputs.Count==0 && d.route.SelectedIndex==0,"disconnect");
             }
             File.WriteAllText("build/checks.txt","PASS "+n+" checks. Hidden forms, no desktop input. Local reference: "+(Images.Reference!=null));

@@ -4,6 +4,14 @@ Windows 3D range projection simulator · Projection prototype · [Linear](https:
 
 One continuous scene, independent of the number of displays. The operator edits a private preview on the laptop and presses **Show** to publish it to the wall. **Blank** immediately blacks out every connected output. The first release covers visual simulation only. No scoring, weapon interfaces or shot detection.
 
+## Fixed photography, weather and figure measurements · KUA-88
+
+The four shortcuts now open photographs. All views have a fixed camera. The View menu retains earlier scenes and adds Bishan Park by night. See [credits and licence links](SOURCES.txt) and [instructions](START%20HERE.txt). The UK chart supplies working defaults only. Saved SV1 to SV3 rooms retain their measured dimensions. SV4 adds weather and a local picture identifier. Imported images stay on the PC.
+
+Windows Imaging Component selects a JPEG decode width from the combined render area and free physical memory. The five new photographs use 1024, 2048, 4096 or original width. Native calibration and figure geometry remain independent of this choice. The fixed frames have no surveyed depth or automatic alignment to buildings. Urban windows remains available for adjustable openings. The indoor photo has targets in the original scene.
+
+147 hidden checks cover the desk, profiles, artwork and alpha, weather, adaptive decode tiers, simulated tiles and 4K/8K drawing. On this PC the 7680 × 4320 test decoded the full 8160-pixel Tyneham source. See build/photo-output.txt, build/desk.png and build/weather.png. Next check projected scale, brightness, memory and seam alignment on the intended laptop and displays.
+
 ## Operator desk and calibration · KUA-87
 
 Start with **Calibrate**. Enter dimensions, viewing distance and spacing, then review before applying. Use Scene, Layout and Screen for individual changes. SV3 stores room units and lighting. SV1 and SV2 load in metric and day mode. See [START HERE](START%20HERE.txt).
@@ -30,7 +38,7 @@ See [START HERE](START%20HERE.txt). Run `./build.ps1 -Test` from Windows PowerSh
 
 **Scene sources** — [Park in Bukit Panjang](https://commons.wikimedia.org/wiki/File:Park_in_Bukit_Panjang,_Singapore.jpg) by Teojincheng, CC0, is a fixed photograph. [Lythwood Field](https://polyhaven.com/a/lythwood_field), [Rainforest Trail](https://polyhaven.com/a/rainforest_trail) and [Overcast Industrial Courtyard](https://polyhaven.com/a/overcast_industrial_courtyard) are [CC0 Poly Haven assets](https://polyhaven.com/license), embedded as 8192 × 4096 JPEGs. The latter three use fixed-eye spherical rendering. They are illustrative environments with no claim of Singapore provenance or depth accuracy.
 
-**Measurements** — A [British handbook reproduction, paragraph 01375](https://pdfcoffee.com/carabine-sa80-a2-556mm-british-army-handbook-pdf-free.html) lists 455 × 1145 mm for Figure 11 and 455 × 570 mm for Figure 12 (width × height). These drive labelled comparison bounds only and a laptop-only approximate Figure 11 screenshot preview. No official Singapore dimensions were verified for 11, 12 or 15. Figure 15 remains unavailable.
+**Measurements** — [UK Ministry of Defence, JSP 403, chapter 29, page 13](https://assets.publishing.service.gov.uk/media/5a7ac5c1ed915d670dd7e781/JSP403_Vol2_Chap29_DLRSC.pdf#page=13) shows 455 × 1145 mm for Figure 11 and 455 × 560 mm for Figure 12. The earlier secondary source gave 570 mm for Figure 12. Existing profiles keep that value until reset. Singapore equivalence remains unverified.
 
 ## Original design and remaining scope
 

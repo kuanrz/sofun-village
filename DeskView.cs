@@ -49,12 +49,12 @@ public partial class Desk {
     Panel left,right,bottom,head;
     Panel[] pages=new Panel[3];
     Button[] tabs=new Button[3],photos=new Button[4],distances=new Button[3],counts=new Button[6];
-    int[] numbers={1,2,3,4,6,8},views={8,9,10,5};
+    int[] numbers={1,2,3,4,6,8},views={12,13,14,15};
     Label draftState,notice,title,help,layoutHint,sceneHint,activeOutput;
-    Button blank,show,full,calibrate,saveRoom,loadRoom,resetView;
+    Button blank,show,full,calibrate,saveRoom,loadRoom,import,resetSize;
     public int page;
     string published="";
-    public Choice light,measureMode;
+    public Choice light,measureMode,weather;
     public Measurements measure=new Measurements();
     void ChangeUnits(){
         bool was=loading;loading=true;
@@ -62,7 +62,7 @@ public partial class Desk {
         RefreshDraft();
     }
     public CheckBox showObject=new CheckBox();
-    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString()}));}
+    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),artId}));}
     TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
         return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
     }
@@ -86,8 +86,8 @@ public partial class Desk {
         draftState=UI.Text(left,"",265,6,230,40,14,true);draftState.TextAlign=ContentAlignment.MiddleRight;
         UI.Add(left,draft,22,50,460,260);
         info=UI.Text(left,"",22,312,460,48);
-        string[] names={"Indoor","Outdoor","Urban","Rainforest"};
-        string[] files={"indoor","outdoor","urban","rainforest_trail"};
+        string[] names={"Indoor","Outdoor","Toa Payoh","Bukit Timah"};
+        string[] files={"indoor_photo","tyneham","toa_payoh","bukit_timah"};
         for(int i=0;i<4;i++){
             int j=i;
             var b=photos[i]=UI.Action(left,names[i],0,0,110,88,delegate{mode.SelectedIndex=views[j];});
@@ -149,7 +149,7 @@ public partial class Desk {
     void ScenePage(){
         var p=pages[0];
         UI.Text(p,"View",20,6,190,22,14,true);
-        mode=UI.Pick(p,"View",Room.Names,20,31,193);mode.SelectedIndex=9;
+        mode=UI.Pick(p,"View",Room.Names,20,31,193);mode.SelectedIndex=13;
         UI.Text(p,"Time of day",224,6,116,22,14,true);
         light=UI.Pick(p,"Time of day",new[]{"Day","Morning","Night"},224,31,116);
         light.SelectedIndexChanged+=delegate{RefreshDraft();};
@@ -159,16 +159,31 @@ public partial class Desk {
             distances[i]=UI.Action(p,v+" m",20+i*78,108,73,36,delegate{values[3].Text=v;});
         }
         Entry(p,3,"Custom","100",254,83,86);
-        UI.Text(p,"Figure",20,162,320,22,14,true);
-        fixture=UI.Pick(p,"Figure",Room.Fixtures,20,187,320);
-        showObject.Font=UI.Type(14);showObject.Checked=true;showObject.Text="Show figures in the scene";showObject.ForeColor=UI.Ink;
-        UI.Add(p,showObject,20,230,320,30);
-        sceneHint=UI.Text(p,"",20,264,320,48);
+        UI.Text(p,"Figure",20,162,192,22,14,true);
+        UI.Text(p,"Weather",224,162,116,22,14,true);
+        weather=UI.Pick(p,"Weather",new[]{"Clear","Rain","Fog","Rain + fog"},224,187,116);
+        weather.SelectedIndexChanged+=delegate{RefreshDraft();};
+        fixture=UI.Pick(p,"Figure",Room.Fixtures,20,187,193);
+        fixture.SelectedIndex=Images.Reference==null?1:4;
+        showObject.Font=UI.Type(14);showObject.Checked=true;showObject.Text="Show figures";showObject.ForeColor=UI.Ink;
+        UI.Add(p,showObject,20,232,145,30);
+        import=UI.Action(p,"Load picture…",186,231,154,32,PickPicture);
+        sceneHint=UI.Text(p,"",20,338,320,48,13);
         Entry(p,6,"Width (mm)","1000",20,266,154);Entry(p,7,"Height (mm)","1000",186,266,154);
         Entry(p,9,"Panorama angle (°)","0",20,340,174);
-        resetView=UI.Action(p,"Reset angle",205,365,135,36,delegate{values[9].Text="0";});
+        resetSize=UI.Action(p,"Reset figure size",20,392,165,32,UpdateFixture);
+        UI.Action(p,"Sources",201,392,139,32,delegate{
+            using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("SOURCES.txt"))
+            using(var reader=new System.IO.StreamReader(stream))
+            using(var window=new Form{Text="Photo and figure sources",StartPosition=FormStartPosition.CenterParent,ClientSize=new Size(640,440)}){
+                window.Controls.Add(new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Text=reader.ReadToEnd().Replace("\r\n","\n").Replace("\n",Environment.NewLine),Dock=DockStyle.Fill,Font=UI.Type(14),BackColor=Color.White});
+                window.KeyPreview=true;
+                window.KeyDown+=delegate(object o,KeyEventArgs e){if(e.KeyCode==Keys.F8)Toggle();if(e.KeyCode==Keys.Escape)window.Close();};
+                window.ShowDialog(this);
+            }
+        });
         mode.SelectedIndexChanged+=delegate{RefreshDraft();};
-        fixture.SelectedIndexChanged+=delegate{UpdateFixture();};
+        fixture.SelectedIndexChanged+=delegate{if(!loading)UpdateFixture();};
         showObject.CheckedChanged+=delegate{RefreshDraft();};
     }
     void ScreenPage(){
@@ -198,7 +213,7 @@ public partial class Desk {
         draftState.Text=invalid?"Check settings":live==null?"Private preview":published!=Fingerprint()?"Pending changes":dark?"Output blanked":"Up to date";
         draftState.ForeColor=invalid?UI.Alert:UI.Green;
         status.Text=live==null?"Output closed":dark?"Output blanked":fullscreen?"Laptop fullscreen":route.SelectedIndex==0?"Laptop preview":"Presenting";
-        activeOutput.Text=live==null?route.Text:Room.Names[live.Pattern]+(live.Pattern>=4?"    ·    "+light.Items[live.Light]:"")+(live.Pattern==0 || live.Pattern==3?"":"    ·    "+live.Range+" m")+(route.SelectedIndex==0?"":"    ·    "+route.Text);
+        activeOutput.Text=live==null?route.Text:Room.Names[live.Pattern]+(live.Pattern>=4?"    ·    "+(live.Pattern==16?"Night":light.Items[live.Light]):"")+(live.Pattern==0 || live.Pattern==3?"":"    ·    "+live.Range+" m")+(route.SelectedIndex==0?"":"    ·    "+route.Text);
         blank.Text=dark?"Restore   F8":"Blank   F8";blank.Enabled=live!=null;
         full.Enabled=route.SelectedIndex==0 && (!invalid || fullscreen);
         show.Enabled=!invalid;
@@ -210,11 +225,13 @@ public partial class Desk {
         if(hidden)readout.Text="Pick a landscape to preview your layout.";
         for(int i=0;i<4;i++){UI.Select(photos[i],views[i]==mode.SelectedIndex);photos[i].Invalidate();}
         for(int i=0;i<3;i++)UI.Select(distances[i],values[3].Text==((i+1)*100).ToString());
-        bool pan=mode.SelectedIndex>=4 && mode.SelectedIndex<=6;
-        UI.Group(values[9]).Visible=resetView.Visible=pan;
-        bool custom=fixture.SelectedIndex==3;
-        UI.Group(values[6]).Visible=UI.Group(values[7]).Visible=custom;
-        sceneHint.Visible=!custom;
-        sceneHint.Text=mode.SelectedIndex==11?"Use a photo matching the output pixels. Restart after replacing the file.":mode.SelectedIndex==0 || mode.SelectedIndex==3?"Choose a landscape to see figures.":fixture.SelectedIndex==0?"A one-metre square for checking scale. Choose a figure above to compare sizes.":"British reference dimensions. SAF measurements are unverified.";
+        UI.Group(values[9]).Visible=false;
+        if(mode.SelectedIndex==16)light.Enabled=false;
+        light.Text=mode.SelectedIndex==16?"Night":light.Items[light.SelectedIndex];
+        weather.Enabled=light.Enabled && mode.SelectedIndex!=8 && mode.SelectedIndex!=12;
+        bool sized=fixture.SelectedIndex!=0;
+        UI.Group(values[6]).Visible=UI.Group(values[7]).Visible=sized;
+        resetSize.Visible=sized && fixture.SelectedIndex!=3 && fixture.SelectedIndex!=5;
+        sceneHint.Text=fixture.SelectedIndex==5?"Measure the whole picture, including margins. Use a tight crop for accurate sizing.":fixture.SelectedIndex==3?"Enter the physical dimensions of the test rectangle.":sized?"Full-size dimensions. UK defaults are editable. SAF sizes are unverified.":"A one-metre square for checking scale.";
     }
 }

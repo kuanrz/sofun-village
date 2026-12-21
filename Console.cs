@@ -100,8 +100,8 @@ public partial class Desk : Form {
     }
     void UpdateFixture(){
         int n=fixture.SelectedIndex;
-        values[6].Enabled=values[7].Enabled=n==3;
-        if(n!=3){measure.Set(values[6],n==0?"1000":"455");measure.Set(values[7],n==0?"1000":(n==1 || n==4)?"1145":"570");}
+        if(n==5){measure.Set(values[6],customWidth);measure.Set(values[7],customHeight);}
+        if(n!=3 && n!=5){measure.Set(values[6],n==0?"1000":"455");measure.Set(values[7],n==0?"1000":(n==1 || n==4)?"1145":"560");}
         RefreshDraft();
     }
     string[] Fields(){return values.Select(measure.Get).ToArray();}
@@ -111,22 +111,28 @@ public partial class Desk : Form {
         UpdateLayoutControls();
         values[9].Enabled=mode.SelectedIndex>=4 && mode.SelectedIndex<=6;
         try{
+            if(fixture.SelectedIndex==5 && userPicture==null)throw new FormatException("Use Load picture to choose a PNG or JPEG.");
+            if(fixture.SelectedIndex==5 && (values[6].Text.Trim()=="" || values[7].Text.Trim()==""))throw new FormatException("Enter the real width and height of your picture.");
             var r=Room.Parse(Fields(),mode.SelectedIndex,fixture.SelectedIndex);
             if(r.Pattern!=0 && r.Pattern!=3){
                 r.Arrange(Placement());DescribeLayout(r);
             }
             if(r.Pattern==11)r.Local=Scenery.Local();
             r.Light=light.SelectedIndex;
+            r.Weather=weather.SelectedIndex;
+            r.Artwork=ArtworkFor(r.Fixture);
+            if(r.Fixture==5){customWidth=measure.Get(values[6]);customHeight=measure.Get(values[7]);}
             r.Visible=showObject.Checked;
             var targets=routes[route.SelectedIndex];
-            if(r.Pattern!=0 && r.Pattern!=3 && r.Fixture==4 && (targets.Length>0 || Images.Reference==null))throw new FormatException("Photo preview requires the original local reference and laptop mode.");
+            if(r.Pattern!=0 && r.Pattern!=3 && (r.Fixture==4 || r.Fixture==5) && r.Artwork==null)
+                throw new FormatException("Choose Load picture or select an available figure.");
             var size=targets.Length==0?Screen.PrimaryScreen.Bounds:targets[0].Bounds;
             var box=r.Bounds(size.Width*Math.Max(1,targets.Length),size.Height);
             info.ForeColor=UI.Sub;
             info.Text=r.Pattern==0?"Measure the highlighted square in fullscreen to verify scale.":
                 r.Pattern==3?"Check the left and right edges of each output.":
                 !r.Visible?"Figures hidden. Enable them in Scene.":
-                String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
+                String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Pattern>=12?Photography.Description(r.Pattern):r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
             draft.Frame=r;draft.Invalidate();State();return r;
         }catch(FormatException ex){Error(ex.Message);draft.Frame=null;draft.Invalidate();State();return null;}
     }
@@ -194,7 +200,7 @@ public partial class Desk : Form {
         try{
             room.Arrange(Placement());
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            File.WriteAllLines(file+".tmp",new[]{"SV3",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}.Concat(Fields()).Concat(Placement()).Concat(new[]{measureMode.SelectedIndex.ToString(),light.SelectedIndex.ToString()}));
+            File.WriteAllLines(file+".tmp",new[]{"SV4",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}.Concat(Fields()).Concat(Placement()).Concat(new[]{measureMode.SelectedIndex.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-"}));
             if(File.Exists(file))File.Replace(file+".tmp",file,file+".bak");else File.Move(file+".tmp",file);
             notice.Text="Room saved";
         }catch(Exception e){Error(e.Message);}
@@ -204,20 +210,27 @@ public partial class Desk : Form {
             try{
                 var a=File.ReadAllLines(path);
                 bool legacy=a.Length==14 && a[0]=="SV1";
-                bool current=a.Length==23 && a[0]=="SV3" && (a[21]=="0" || a[21]=="1") && (a[22]=="0" || a[22]=="1" || a[22]=="2");
+                bool v4=a.Length==25 && a[0]=="SV4" && Array.IndexOf(new[]{"0","1","2","3"},a[23])>=0;
+                bool current=(v4 || (a.Length==23 && a[0]=="SV3")) && (a[21]=="0" || a[21]=="1") && (a[22]=="0" || a[22]=="1" || a[22]=="2");
                 if(!legacy && !current && (a.Length!=21 || a[0]!="SV2"))continue;
                 if(a[3]!="1" && a[3]!="0")continue;
                 var placement=legacy?Room.Defaults:a.Skip(14).Take(7).ToArray();
                 int p=int.Parse(a[1]),f=int.Parse(a[2]);
                 var saved=Room.Parse(a.Skip(4).Take(10).ToArray(),p,f);
                 if(!legacy || (p!=0 && p!=3))saved.Arrange(placement);
+                if(f==5){
+                    if(!v4)continue;
+                    var pic=FigureImage(ArtPath(a[24]));
+                    userPicture=pic;artId=a[24];
+                }
                 loading=true;
+                weather.SelectedIndex=v4?int.Parse(a[23]):0;
                 measureMode.SelectedIndex=current?int.Parse(a[21]):0;
                 light.SelectedIndex=current?int.Parse(a[22]):0;
                 for(int i=0;i<10;i++)measure.Set(values[i],a[4+i]);
                 SetPlacement(placement);
                 mode.SelectedIndex=p;fixture.SelectedIndex=f;showObject.Checked=a[3]=="1";
-                loading=false;UpdateFixture();notice.Text=path==file?"Room loaded":"Backup loaded";return;
+                loading=false;RefreshDraft();notice.Text=path==file?"Room loaded":"Backup loaded";return;
             }catch(Exception){loading=false;}
         }
         Error("No valid saved room or backup found.");

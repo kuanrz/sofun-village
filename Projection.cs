@@ -9,10 +9,11 @@ using System.Collections.Generic;
 public partial class Room {
     public double Width, Height, Eye, Range, X, Y, ObjectW, ObjectH, Position, Yaw;
     public bool Visible=true;
-    public Bitmap Local;
+    public Bitmap Local,Artwork;
+    public int Weather;
     public int Pattern, Fixture, Light;
-    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor range", "Outdoor range", "Urban windows", "Local photo" };
-    public static readonly string[] Fixtures = { "1 m test square", "UK Fig 11 bounds", "UK Fig 12 bounds", "Custom bounds", "Fig 11 · photo preview" };
+    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor illustration", "Outdoor illustration", "Urban windows", "Local photo", "Indoor range", "Tyneham range", "Toa Payoh", "Bukit Timah", "Bishan Park" };
+    public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture" };
     public static double[] Diagonal(double diagonal,double aspectW,double aspectH,bool inches) {
         if(!(diagonal>0 && aspectW>0 && aspectH>0) || double.IsInfinity(diagonal+aspectW+aspectH)) throw new FormatException("Enter a positive diagonal and aspect ratio.");
         double unit=diagonal*(inches?.0254:.01)/Math.Sqrt(aspectW*aspectW+aspectH*aspectH);
@@ -38,9 +39,8 @@ public partial class Room {
         if(a[6]<1 || a[7]<1 || a[6]>10000 || a[7]>10000)
             throw new FormatException("Reference width and height must be 1–10000 mm.");
         if(Math.Abs(a[9])>360)throw new FormatException("Pan must be between -360 and 360 degrees.");
-        if(fixture!=3) {
-            a[6]=fixture==0?1000:455;
-            a[7]=fixture==0?1000:fixture==1 || fixture==4?1145:570;
+        if(fixture==0) {
+            a[6]=a[7]=1000;
         }
         Room r=new Room { Width=a[0],Height=a[1],Eye=a[2],Range=a[3],X=a[4],Y=a[5],ObjectW=a[6],ObjectH=a[7],Position=a[8],Yaw=a[9],Pattern=pattern,Fixture=fixture };
         if((pattern!=0 && pattern!=3) && (r.WallW>r.Width*(1-Math.Abs(r.Position)/50)+1e-9 || r.WallH>r.Height+1e-9))
@@ -108,7 +108,8 @@ public static class Projection {
                 g.DrawString("LEFT",font,Brushes.White,10,10);
                 g.DrawString("RIGHT",font,Brushes.White,w-10-g.MeasureString("RIGHT",font).Width,10);
             } else {
-                if(r.Pattern==11 || r.Pattern==7)Scenery.Cover(g,r.Pattern==11?r.Local:Images.Singapore,w,h,.5f,.5f);
+                if(r.Pattern>=12)Photography.Draw(g,r,w,h);
+                else if(r.Pattern==11 || r.Pattern==7)Scenery.Cover(g,r.Pattern==11?r.Local:Images.Singapore,w,h,.5f,.5f);
                 else if(r.Pattern>=8)Scenery.Draw(g,r,w,h);
                 else if(photo!=null)g.DrawImageUnscaled(photo,index*v.Width,0);
                 else if(r.Pattern==2) {
@@ -121,22 +122,19 @@ public static class Projection {
                         g.DrawLine(fine,0,y,w,y);
                     }
                 }
-                if(r.Pattern>=4)Scenery.Lighting(g,r,w,h);
+                if(r.Pattern>=4 && r.Pattern!=16)Scenery.Lighting(g,r,w,h);
                 if(r.Visible || r.Pattern==1) {
                 for(int i=0;i<r.Count;i++){
                 RectangleF b=r.Bounds(w,h,i);
-                if(r.Fixture==4 && Images.Reference!=null) {
+                if(r.Artwork!=null && r.Fixture!=0){
                     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(Images.Reference,b,new RectangleF(396,720,89,230),GraphicsUnit.Pixel);
+                    g.PixelOffsetMode=PixelOffsetMode.Half;
+                    var src=r.Fixture==4?new RectangleF(396,720,89,230):new RectangleF(0,0,r.Artwork.Width,r.Artwork.Height);
+                    g.DrawImage(r.Artwork,b,src,GraphicsUnit.Pixel);
                 }else g.FillRectangle(mint,b);
                 }
-                if(r.Fixture!=0){
-                    string badge=r.Fixture==4?"PHOTO PREVIEW · UK SIZE":"REFERENCE BOUNDS ONLY";
-                    var label=g.MeasureString(badge,font);
-                    g.FillRectangle(bg,6,6,label.Width+10,label.Height+8);
-                    g.DrawString(badge,font,Brushes.White,10,10);
                 }
-                }
+                Photography.Weather(g,r,w,h);
             }
         }
         g.Restore(state);
