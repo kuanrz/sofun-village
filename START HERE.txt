@@ -1,0 +1,10 @@
+SOFUN Village | Windows x64
+
+Extract the entire folder. Double-click SOFUN Village.exe. No installer, network or projector required. The optional local-packs folder contains the original private phone screenshot. Keep it private. The executable works without it.
+
+1. Start with Wall grid. Enter the active screen width and height in metres, or choose Diagonal + aspect ratio. Confirm the ratio matches the lit image. Enter the actual eye-to-screen distance in metres under To screen. Leave Eye X and Y at zero for a centred viewer.
+2. Press F11 for laptop fullscreen. Check the square with a ruler. The smaller screen grid uses a 10 cm square. Esc returns to the controls. Windowed preview is scaled to fit and cannot be measured directly.
+3. Choose Singapore · Bukit Panjang or Rainforest trail. Pick Fig 11 · photo preview (laptop only) or the 1 m test square. Select 100, 200, 300 or enter another distance in Target (m). Show applies the draft. F11 applies and fills the primary display. F8 blanks or restores. Esc exits fullscreen or closes output. Save room stores one local profile with a backup.
+4. With projectors, set Windows to Extend and keep the laptop primary. Select an external output, use Identify, then Show. Span expects equal resolution, equal physical tiles and no overlap. An ordinary HDMI splitter repeats one image.
+
+The photo preview uses an approximate crop of the supplied screenshot. British comparison dimensions only. No verified SAF sizing or official figure pack. Distances affect the reference size. Backgrounds are photographic scenery with no surveyed depth. Pan rotates only the three 360-degree scenes. To screen is the perpendicular distance. Positive X is right, positive Y is up. Offset is horizontal percent of screen width.

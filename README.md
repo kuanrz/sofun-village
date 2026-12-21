@@ -1,8 +1,20 @@
 # SOFUN Village
 
-Windows 3D range projection simulator · Planning checkpoint · [Linear](https://linear.app/kuanrz/project/sofun-village-da5d42c7cb52)
+Windows 3D range projection simulator · Projection prototype · [Linear](https://linear.app/kuanrz/project/sofun-village-da5d42c7cb52)
 
 One continuous scene, independent of the number of displays. The operator edits a private preview on the laptop and presses **Show** to publish it to the wall. **Blank** immediately blacks out every connected output. The first release covers visual simulation only. No scoring, weapon interfaces or shot detection.
+
+## Run the projection prototype · KUA-85
+
+See [START HERE](START%20HERE.txt). Run `./build.ps1 -Test` from Windows PowerShell to compile the x64 GUI and run hidden checks. The single EXE embeds all four landscapes. This milestone uses the Windows .NET Framework 4.8 toolchain already on the host. No Godot SDK, external runtime download, network service or installation was needed. The optional local screenshot stays out of Git.
+
+**Verified on the development PC** — 46 hidden checks passed both with and without the optional reference. Coverage includes diagonal conversion, rendered sizes, custom range, invalid inputs, private changes, blank/restore, saved-room backup, hidden fullscreen transitions, disconnect reset and simulated adjacent panorama regions. Inspected offscreen panel, grid and reference renders. The real desktop was left untouched. Visible interaction, optical scale, hardware hotplug, projector sync, mixed DPI and edge blending remain unverified. No automatic clone detection. Choose Extend before connecting. Spanning supports equal-size, equal-resolution horizontal tiles with no overlap. Next check the actual hardware against the ruler and seam pattern.
+
+**Scene sources** — [Park in Bukit Panjang](https://commons.wikimedia.org/wiki/File:Park_in_Bukit_Panjang,_Singapore.jpg) by Teojincheng, CC0, is a fixed photograph. [Lythwood Field](https://polyhaven.com/a/lythwood_field), [Rainforest Trail](https://polyhaven.com/a/rainforest_trail) and [Overcast Industrial Courtyard](https://polyhaven.com/a/overcast_industrial_courtyard) are [CC0 Poly Haven assets](https://polyhaven.com/license), embedded as 8192 × 4096 JPEGs. The latter three use fixed-eye spherical rendering. They are illustrative environments with no claim of Singapore provenance or depth accuracy.
+
+**Measurements** — A [British handbook reproduction, paragraph 01375](https://pdfcoffee.com/carabine-sa80-a2-556mm-british-army-handbook-pdf-free.html) lists 455 × 1145 mm for Figure 11 and 455 × 570 mm for Figure 12 (width × height). These drive labelled comparison bounds only and a laptop-only approximate Figure 11 screenshot preview. No official Singapore dimensions were verified for 11, 12 or 15. Figure 15 remains unavailable.
+
+## Original design and remaining scope
 
 ## Operator workflow
 
@@ -54,5 +66,3 @@ Use Godot 4 for a portable offline Windows build, pending a native [multi-window
 3. **3D proof** — Build a simple open scene first. Move a grid object through the seam without a jump, duplicate or gap. Test approved Figure 11 when available. Verify scale across scene swaps and reject incomplete packs.
 4. **Scene authoring** — Deliver jungle and urban presets, duplicate, edit, undo, save and reload. Confirm private edits never leak before Show. Load a saved scene on a different screen layout without changing its world geometry.
 5. **Windows acceptance** — Run offline on the actual laptop. Measure performance with the widest intended output, test reconnect and corrupted profiles, and record physical measurements before release.
-
-Next checkpoint is the display and calibration proof. No application code or validated hardware results are included in this planning commit.

@@ -1,0 +1,175 @@
+﻿using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using System.Linq;
+using System.Windows.Forms;
+using System.Collections.Generic;
+
+public class Room {
+    public double Width, Height, Eye, Range, X, Y, ObjectW, ObjectH, Position, Yaw;
+    public bool Visible=true;
+    public int Pattern, Fixture;
+    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Singapore · Bukit Panjang" };
+    public static readonly string[] Fixtures = { "1 m test square", "UK Fig 11 bounds", "UK Fig 12 bounds", "Custom bounds", "Fig 11 · photo preview" };
+    public static double[] Diagonal(double diagonal,double aspectW,double aspectH,bool inches) {
+        if(!(diagonal>0 && aspectW>0 && aspectH>0) || double.IsInfinity(diagonal+aspectW+aspectH)) throw new FormatException("Enter a positive diagonal and aspect ratio.");
+        double unit=diagonal*(inches?.0254:.01)/Math.Sqrt(aspectW*aspectW+aspectH*aspectH);
+        double w=unit*aspectW,h=unit*aspectH;
+        if(!(w>=.1 && h>=.1 && w<=500 && h<=500))throw new FormatException("Check screen dimensions and units.");
+        return new[]{w,h};
+    }
+    public static Room Parse(string[] fields, int pattern, int fixture) {
+        if(fields.Length!=10 || pattern<0 || pattern>=Names.Length || fixture<0 || fixture>=Fixtures.Length)
+            throw new FormatException("Check profile format.");
+        double[] a = new double[fields.Length];
+        for(int i=0;i<a.Length;i++) {
+            double n;
+            if(!double.TryParse(fields[i].Trim().Replace(',','.'),NumberStyles.AllowLeadingSign|NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out n)
+                || double.IsNaN(n) || double.IsInfinity(n) || Math.Abs(n)>100000)
+                throw new FormatException("Enter finite numbers using metres and mm as labelled.");
+            a[i]=n;
+        }
+        if(a[0]<.1 || a[1]<.1 || a[0]>500 || a[1]>500 || a[2]<.1 || a[2]>500 || a[3]<.1)
+            throw new FormatException("Wall and viewing distance: 0.1–500 m. Range: 0.1–100000 m.");
+        if(Math.Abs(a[4])>a[0]/2 || Math.Abs(a[5])>a[1]/2 || Math.Abs(a[8])>50)
+            throw new FormatException("Keep eye within the wall and position within ±50%.");
+        if(a[6]<1 || a[7]<1 || a[6]>10000 || a[7]>10000)
+            throw new FormatException("Reference width and height must be 1–10000 mm.");
+        if(Math.Abs(a[9])>360)throw new FormatException("Pan must be between -360 and 360 degrees.");
+        if(fixture!=3) {
+            a[6]=fixture==0?1000:455;
+            a[7]=fixture==0?1000:fixture==1 || fixture==4?1145:570;
+        }
+        Room r=new Room { Width=a[0],Height=a[1],Eye=a[2],Range=a[3],X=a[4],Y=a[5],ObjectW=a[6],ObjectH=a[7],Position=a[8],Yaw=a[9],Pattern=pattern,Fixture=fixture };
+        if((pattern!=0 && pattern!=3) && (r.WallW>r.Width*(1-Math.Abs(r.Position)/50)+1e-9 || r.WallH>r.Height+1e-9))
+            throw new FormatException("Object would clip. Adjust distance or position.");
+        return r;
+    }
+    public double WallW {get{return ObjectW*.001*Eye/Range;}}
+    public double WallH {get{return ObjectH*.001*Eye/Range;}}
+    public RectangleF Bounds(double w,double h) {
+        double pw=w*WallW/Width,ph=h*WallH/Height;
+        return new RectangleF((float)(w*(.5+Position/100)-pw/2),(float)((h-ph)/2),(float)pw,(float)ph);
+    }
+}
+public static class Projection {
+    public static readonly Color Ink=Color.FromArgb(12,20,28), Mint=Color.FromArgb(98,231,189);
+    public static Rectangle Fit(Size s,Room r) {
+        double f=Math.Min(s.Width/r.Width,s.Height/r.Height);
+        int w=Math.Max(1,(int)Math.Round(r.Width*f)),h=Math.Max(1,(int)Math.Round(r.Height*f));
+        return new Rectangle((s.Width-w)/2,(s.Height-h)/2,w,h);
+    }
+    public static void Paint(Graphics g,Size size,Room r,bool preview,int index,int count,Bitmap photo=null) {
+        g.Clear(Color.Black);
+        if(r==null || size.Width<2 || size.Height<2)return;
+        Rectangle v=preview?Fit(size,r):new Rectangle(Point.Empty,size);
+        var state=g.Save();
+        g.SetClip(v);
+        g.TranslateTransform(v.Left-index*v.Width,v.Top);
+        int w=v.Width*count,h=v.Height;
+        float sx=(float)(w/r.Width), sy=(float)(h/r.Height);
+        using(var bg=new SolidBrush(Ink))
+        using(var fine=new Pen(Color.FromArgb(45,67,80)))
+        using(var heavy=new Pen(Color.FromArgb(98,131,142)))
+        using(var accent=new Pen(Mint,2))
+        using(var mint=new SolidBrush(Mint))
+        using(var font=new Font("Segoe UI",Math.Max(10,Math.Min(24,h/26)),FontStyle.Bold,GraphicsUnit.Pixel))
+        using(var align=new StringFormat {Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}) {
+            g.FillRectangle(bg,0,0,w,h);
+            if(r.Pattern==0) {
+                double step=.1;
+                while(Math.Min(sx,sy)*step<8) step*=10;
+                for(int i=0;i*step<=r.Width/2;i++)
+                    foreach(int sign in new[]{-1,1}) {
+                        float x=w*.5f+(float)(sign*i*step*sx);
+                        g.DrawLine(i%10==0?heavy:fine,x,0,x,h);
+                    }
+                for(int i=0;i*step<=r.Height/2;i++)
+                    foreach(int sign in new[]{-1,1}) {
+                        float y=h*.5f+(float)(sign*i*step*sy);
+                        g.DrawLine(i%10==0?heavy:fine,0,y,w,y);
+                    }
+                float len=r.Width>=1.2 && r.Height>=1.2?1:.1f;
+                float x0=w*.5f-sx*len/2,y0=h*.5f-sy*len/2;
+                g.DrawRectangle(accent,x0,y0,len*sx,len*sy);
+                g.DrawString(len==1?"1 m × 1 m":"10 cm × 10 cm",font,mint,w*.5f,h*.5f,align);
+                g.DrawString("GRID   "+(step*100).ToString("0")+" cm",font,Brushes.White,12,10);
+                g.DrawRectangle(heavy,0,0,w-1,h-1);
+            } else if(r.Pattern==3) {
+                for(int i=0;i<count;i++) {
+                    int a=i*v.Width;
+                    g.DrawRectangle(accent,a+2,2,v.Width-5,h-5);
+                    g.DrawString("←   "+(i+1)+"  /  "+count+"   →",font,mint,a+v.Width*.5f,h*.5f,align);
+                }
+                g.DrawString("LEFT",font,Brushes.White,10,10);
+                g.DrawString("RIGHT",font,Brushes.White,w-10-g.MeasureString("RIGHT",font).Width,10);
+            } else {
+                if(r.Pattern==7) {
+                    var sg=Images.Singapore;
+                    float scale=Math.Max(w/(float)sg.Width,h/(float)sg.Height);
+                    float width=sg.Width*scale,height=sg.Height*scale;
+                    g.DrawImage(sg,(w-width)*.5f,(h-height)*.5f,width,height);
+                } else if(photo!=null)g.DrawImageUnscaled(photo,index*v.Width,0);
+                else if(r.Pattern==2) {
+                    float vx=w*.5f+(float)r.X*sx, vy=h*.5f-(float)r.Y*sy;
+                    using(var sky=new LinearGradientBrush(new Rectangle(0,0,w,h),Color.FromArgb(26,57,78),Color.FromArgb(171,199,190),90f))
+                        g.FillRectangle(sky,0,0,w,vy);
+                    for(int j=-24;j<=24;j++)g.DrawLine(fine,vx,vy,vx+j*w/8f,h);
+                    for(int j=1;j<=20;j++){
+                        float y=vy+(h-vy)/j;
+                        g.DrawLine(fine,0,y,w,y);
+                    }
+                }
+                RectangleF b=r.Bounds(w,h);
+                if(r.Visible || r.Pattern==1) {
+                if(r.Fixture==4 && Images.Reference!=null) {
+                    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(Images.Reference,b,new RectangleF(396,720,89,230),GraphicsUnit.Pixel);
+                }else g.FillRectangle(mint,b);
+                if(r.Fixture!=0){
+                    string badge=r.Fixture==4?"PHOTO PREVIEW · UK SIZE":"REFERENCE BOUNDS ONLY";
+                    var label=g.MeasureString(badge,font);
+                    g.FillRectangle(bg,6,6,label.Width+10,label.Height+8);
+                    g.DrawString(badge,font,Brushes.White,10,10);
+                }
+                }
+            }
+        }
+        g.Restore(state);
+    }
+}
+public class Canvas : Panel {
+    public Room Frame;
+    public int Index,Count=1;
+    public bool Preview=true;
+    public Canvas(){ DoubleBuffered=true; ResizeRedraw=true; BackColor=Color.Black; }
+    Bitmap photo;
+    Room cached;
+    protected override void Dispose(bool disposing){if(disposing && photo!=null)photo.Dispose();base.Dispose(disposing);}
+    protected override void OnPaint(PaintEventArgs e){
+        if(Frame!=null && Frame.Pattern>=4 && Frame.Pattern<=6 && Width>1 && Height>1){
+            var size=Preview?Projection.Fit(ClientSize,Frame).Size:ClientSize;
+            if(photo==null || size!=photo.Size || cached.Pattern!=Frame.Pattern || cached.Width!=Frame.Width || cached.Height!=Frame.Height || cached.X!=Frame.X || cached.Y!=Frame.Y || cached.Eye!=Frame.Eye || cached.Yaw!=Frame.Yaw){
+                if(photo!=null)photo.Dispose();
+                photo=Panorama.Render(Frame,size.Width,size.Height,Index,Count);
+                cached=Frame;
+            }
+        }else if(photo!=null){photo.Dispose();photo=null;}
+        Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,photo);
+    }
+}
+public class Output : Form {
+    public Canvas Surface=new Canvas {Dock=DockStyle.Fill};
+    public Output(bool preview,int index,int count) {
+        Text="SOFUN Village   /   Laptop preview • simulated scale";
+        StartPosition=FormStartPosition.Manual;
+        BackColor=Color.Black;
+        AutoScaleMode=AutoScaleMode.None;
+        Surface.Preview=preview; Surface.Index=index; Surface.Count=count;
+        Controls.Add(Surface);
+        if(!preview){ FormBorderStyle=FormBorderStyle.None; TopMost=true; ShowInTaskbar=false; }
+        KeyPreview=true;
+    }
+    protected override bool ShowWithoutActivation {get{return true;}}
+}
