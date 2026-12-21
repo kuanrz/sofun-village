@@ -1,8 +1,22 @@
-﻿# SOFUN Village
+# SOFUN Village
 
 Windows 3D range projection simulator · Projection prototype · [Linear](https://linear.app/kuanrz/project/sofun-village-da5d42c7cb52)
 
 One continuous scene, independent of the number of displays. The operator edits a private preview on the laptop and presses **Show** to publish it to the wall. **Blank** immediately blacks out every connected output. The first release covers visual simulation only. No scoring, weapon interfaces or shot detection.
+
+## Operator desk and calibration · KUA-87
+
+Start with **Calibrate**. Enter dimensions, viewing distance and spacing, then review before applying. Use Scene, Layout and Screen for individual changes. SV3 stores room units and lighting. SV1 and SV2 load in metric and day mode. See [START HERE](START%20HERE.txt).
+
+The indoor range, tropical outdoor range and urban facade are generated, fictional fixed views. Public references include [PIONEER](https://defencepioneer.sg/pioneer-articles/27feb26_news1) and [TODAY](https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live). The urban renderer places window frames behind the calibrated rectangles. Unusually large offsets or dense layouts can place windows beyond the wall detail. Morning and night apply colour gradients to the scenery. These views do not model depth, real illumination or visibility. The figure reference limitations below still apply.
+
+Review covered the desk at 940 × 650 and 814 × 608, the guide, the output and individual tabs. Controls for infrequent adjustments moved into their own tabs. Compact panels scroll independently so Blank remains accessible. Position rings make small figures legible during review. Run `./build.ps1 -Test` to regenerate the offscreen images in build. 125 checks cover geometry, all three lighting presets across the three new scenes, conversions, profile migration and private edits. Physical scale, display seams and mixed DPI still need a hardware check.
+
+### Large screens
+
+For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The three generated scenes are 1672 × 941 and use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
+
+Hidden tests render 3840 × 2160 and 7680 × 4320 and verify the calibrated square width to within one pixel. A synthetic 7680 × 4320 PNG preserves single-pixel stripes at the centre of one large output and across two 3840 × 4320 virtual tiles. See build/detail7680.png for the outdoor crop. This does not verify physical output resolution or projector optics.
 
 ## Figure layout · KUA-86
 
@@ -10,7 +24,7 @@ The projection desk now supports even lanes, physical centre intervals and clear
 
 ## Run the projection prototype · KUA-85
 
-See [START HERE](START%20HERE.txt). Run `./build.ps1 -Test` from Windows PowerShell to compile the x64 GUI and run hidden checks. The single EXE embeds all four landscapes. This milestone uses the Windows .NET Framework 4.8 toolchain already on the host. No Godot SDK, external runtime download, network service or installation was needed. The optional local screenshot stays out of Git.
+See [START HERE](START%20HERE.txt). Run `./build.ps1 -Test` from Windows PowerShell to compile the x64 GUI and run hidden checks. The single EXE embeds all landscapes. This milestone uses the Windows .NET Framework 4.8 toolchain already on the host. No Godot SDK, external runtime download, network service or installation was needed. The optional local screenshot stays out of Git.
 
 **Verified on the development PC** — 46 hidden checks passed both with and without the optional reference. Coverage includes diagonal conversion, rendered sizes, custom range, invalid inputs, private changes, blank/restore, saved-room backup, hidden fullscreen transitions, disconnect reset and simulated adjacent panorama regions. Inspected offscreen panel, grid and reference renders. The real desktop was left untouched. Visible interaction, optical scale, hardware hotplug, projector sync, mixed DPI and edge blending remain unverified. No automatic clone detection. Choose Extend before connecting. Spanning supports equal-size, equal-resolution horizontal tiles with no overlap. Next check the actual hardware against the ruler and seam pattern.
 

@@ -9,8 +9,9 @@ using System.Collections.Generic;
 public partial class Room {
     public double Width, Height, Eye, Range, X, Y, ObjectW, ObjectH, Position, Yaw;
     public bool Visible=true;
-    public int Pattern, Fixture;
-    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Singapore · Bukit Panjang" };
+    public Bitmap Local;
+    public int Pattern, Fixture, Light;
+    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor range", "Outdoor range", "Urban windows", "Local photo" };
     public static readonly string[] Fixtures = { "1 m test square", "UK Fig 11 bounds", "UK Fig 12 bounds", "Custom bounds", "Fig 11 · photo preview" };
     public static double[] Diagonal(double diagonal,double aspectW,double aspectH,bool inches) {
         if(!(diagonal>0 && aspectW>0 && aspectH>0) || double.IsInfinity(diagonal+aspectW+aspectH)) throw new FormatException("Enter a positive diagonal and aspect ratio.");
@@ -27,7 +28,7 @@ public partial class Room {
             double n;
             if(!double.TryParse(fields[i].Trim().Replace(',','.'),NumberStyles.AllowLeadingSign|NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out n)
                 || double.IsNaN(n) || double.IsInfinity(n) || Math.Abs(n)>100000)
-                throw new FormatException("Enter finite numbers using metres and mm as labelled.");
+                throw new FormatException("Enter numbers in the units shown.");
             a[i]=n;
         }
         if(a[0]<.1 || a[1]<.1 || a[0]>500 || a[1]>500 || a[2]<.1 || a[2]>500 || a[3]<.1)
@@ -74,9 +75,9 @@ public static class Projection {
         using(var bg=new SolidBrush(Ink))
         using(var fine=new Pen(Color.FromArgb(45,67,80)))
         using(var heavy=new Pen(Color.FromArgb(98,131,142)))
-        using(var accent=new Pen(Mint,2))
+        using(var accent=new Pen(Mint,Math.Max(2,h/540f)))
         using(var mint=new SolidBrush(Mint))
-        using(var font=new Font("Segoe UI",Math.Max(10,Math.Min(24,h/26)),FontStyle.Bold,GraphicsUnit.Pixel))
+        using(var font=new Font("Segoe UI",Math.Max(10,Math.Min(96,h/26)),FontStyle.Bold,GraphicsUnit.Pixel))
         using(var align=new StringFormat {Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}) {
             g.FillRectangle(bg,0,0,w,h);
             if(r.Pattern==0) {
@@ -107,12 +108,9 @@ public static class Projection {
                 g.DrawString("LEFT",font,Brushes.White,10,10);
                 g.DrawString("RIGHT",font,Brushes.White,w-10-g.MeasureString("RIGHT",font).Width,10);
             } else {
-                if(r.Pattern==7) {
-                    var sg=Images.Singapore;
-                    float scale=Math.Max(w/(float)sg.Width,h/(float)sg.Height);
-                    float width=sg.Width*scale,height=sg.Height*scale;
-                    g.DrawImage(sg,(w-width)*.5f,(h-height)*.5f,width,height);
-                } else if(photo!=null)g.DrawImageUnscaled(photo,index*v.Width,0);
+                if(r.Pattern==11 || r.Pattern==7)Scenery.Cover(g,r.Pattern==11?r.Local:Images.Singapore,w,h,.5f,.5f);
+                else if(r.Pattern>=8)Scenery.Draw(g,r,w,h);
+                else if(photo!=null)g.DrawImageUnscaled(photo,index*v.Width,0);
                 else if(r.Pattern==2) {
                     float vx=w*.5f+(float)r.X*sx, vy=h*.5f-(float)r.Y*sy;
                     using(var sky=new LinearGradientBrush(new Rectangle(0,0,w,h),Color.FromArgb(26,57,78),Color.FromArgb(171,199,190),90f))
@@ -123,6 +121,7 @@ public static class Projection {
                         g.DrawLine(fine,0,y,w,y);
                     }
                 }
+                if(r.Pattern>=4)Scenery.Lighting(g,r,w,h);
                 if(r.Visible || r.Pattern==1) {
                 for(int i=0;i<r.Count;i++){
                 RectangleF b=r.Bounds(w,h,i);
@@ -146,7 +145,7 @@ public static class Projection {
 public class Canvas : Panel {
     public Room Frame;
     public int Index,Count=1;
-    public bool Preview=true;
+    public bool Preview=true,Diagram;
     public Canvas(){ DoubleBuffered=true; ResizeRedraw=true; BackColor=Color.Black; }
     Bitmap photo;
     Room cached;
@@ -161,6 +160,15 @@ public class Canvas : Panel {
             }
         }else if(photo!=null){photo.Dispose();photo=null;}
         Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,photo);
+        if(Diagram && Frame!=null){
+            var v=Projection.Fit(ClientSize,Frame);
+            using(var ring=new Pen(Projection.Mint,1.5f)){
+                for(int i=0;i<Frame.Count;i++){
+                    var b=Frame.Bounds(v.Width,v.Height,i);
+                    e.Graphics.DrawEllipse(ring,v.Left+b.Left+b.Width/2-5,v.Top+b.Top+b.Height/2-5,10,10);
+                }
+            }
+        }
     }
 }
 public class Output : Form {

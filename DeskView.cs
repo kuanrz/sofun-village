@@ -1,0 +1,220 @@
+﻿using System;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
+using System.Reflection;
+using System.Globalization;
+
+static class UI {
+    public static readonly Color Ink=Color.FromArgb(27,42,41), Sub=Color.FromArgb(80,99,97),
+        Surface=Color.FromArgb(242,245,243), Green=Color.FromArgb(0,102,84), Line=Color.FromArgb(195,207,202),
+        Pale=Color.FromArgb(223,238,232), Alert=Color.FromArgb(166,54,28);
+    public static Font Type(float px,bool strong=false){return new Font(strong?"Segoe UI Semibold":"Segoe UI",px,FontStyle.Regular,GraphicsUnit.Pixel);}
+    public static T Add<T>(Control p,T c,int x,int y,int w,int h) where T:Control {
+        c.SetBounds(x,y,w,h);p.Controls.Add(c);return c;
+    }
+    public static Label Text(Control p,string text,int x,int y,int w,int h,int px=14,bool strong=false){
+        return Add(p,new Label{Text=text,Font=Type(px,strong),ForeColor=strong?Ink:Sub,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false},x,y,w,h);
+    }
+    public static Button Action(Control p,string text,int x,int y,int w,int h,Action click,bool primary=false){
+        var b=Add(p,new Button{Text=text,Font=Type(14,true),FlatStyle=FlatStyle.Flat,BackColor=primary?Green:Color.White,ForeColor=primary?Color.White:Ink,UseVisualStyleBackColor=false,Cursor=Cursors.Hand},x,y,w,h);
+        b.FlatAppearance.BorderColor=primary?Green:Line;
+        b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(0,78,64):Pale;
+        b.Click+=delegate{click();};return b;
+    }
+    public static Choice Pick(Control p,string title,string[] items,int x,int y,int width){
+        var b=Add(p,new Choice{AccessibleName=title,BackColor=Color.White,ForeColor=Ink,Font=Type(14),Cursor=Cursors.Hand},x,y,width,36);
+        b.FlatAppearance.BorderSize=1;b.FlatAppearance.BorderColor=Line;b.FlatAppearance.MouseOverBackColor=Surface;
+        b.Items.AddRange(items);b.SelectedIndex=0;return b;
+    }
+    public static TextBox Input(Control p,string label,string value,int x,int y,int width,Action edit=null){
+        var group=Add(p,new Panel{BackColor=p.BackColor},x,y,width,62);
+        Text(group,label,0,0,width,21,14,true);
+        var border=Add(group,new Panel{BackColor=Line},0,25,width,36);
+        var content=Add(border,new Panel{BackColor=Color.White},1,1,width-2,34);
+        var t=Add(content,new TextBox{Text=value,BorderStyle=BorderStyle.None,BackColor=Color.White,ForeColor=Ink,Font=Type(16),AccessibleName=label,MaxLength=1200},9,6,width-20,24);
+        t.Enter+=delegate{border.BackColor=Green;t.SelectAll();};
+        t.Leave+=delegate{border.BackColor=Line;};
+        if(edit!=null)t.TextChanged+=delegate{edit();};
+        return t;
+    }
+    public static Control Group(TextBox t){return t.Parent.Parent.Parent;}
+    public static void Select(Button b,bool selected){
+        b.BackColor=selected?Pale:Color.White;b.ForeColor=selected?Green:Ink;
+        b.FlatAppearance.BorderColor=selected?Green:Line;
+        b.FlatAppearance.MouseOverBackColor=selected?Pale:Surface;
+    }
+}
+public partial class Desk {
+    Panel left,right,bottom,head;
+    Panel[] pages=new Panel[3];
+    Button[] tabs=new Button[3],photos=new Button[4],distances=new Button[3],counts=new Button[6];
+    int[] numbers={1,2,3,4,6,8},views={8,9,10,5};
+    Label draftState,notice,title,help,layoutHint,sceneHint,activeOutput;
+    Button blank,show,full,calibrate,saveRoom,loadRoom,resetView;
+    public int page;
+    string published="";
+    public Choice light,measureMode;
+    public Measurements measure=new Measurements();
+    void ChangeUnits(){
+        bool was=loading;loading=true;
+        try{measure.Switch(measureMode.SelectedIndex==1);}finally{loading=was;}
+        RefreshDraft();
+    }
+    public CheckBox showObject=new CheckBox();
+    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString()}));}
+    TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
+        return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
+    }
+    void BuildView(){
+        BackColor=UI.Surface;ForeColor=UI.Ink;Font=UI.Type(14);
+        var area=Screen.PrimaryScreen.WorkingArea;
+        MinimumSize=new Size(806,642);
+        ClientSize=new Size(Math.Min(1040,Math.Max(814,area.Width-504)),Math.Min(716,Math.Max(608,area.Height-64)));
+        AutoScroll=true;
+        body.BackColor=UI.Surface;Controls.Add(body);
+        head=UI.Add(body,new Panel{BackColor=Color.White},0,0,900,64);
+        UI.Text(head,"SOFUN Village",22,0,180,64,22,true);
+        measureMode=UI.Pick(head,"Room units",new[]{"Metres","Inches"},198,14,109);
+        notice=UI.Text(head,"",320,0,130,64,13);
+        saveRoom=UI.Action(head,"Save room",0,14,108,36,Save);
+        loadRoom=UI.Action(head,"Load room",0,14,108,36,LoadRoom);
+        calibrate=UI.Action(head,"Calibrate…",0,14,126,36,delegate{OpenGuide(false);});
+        calibrate.ForeColor=UI.Green;calibrate.FlatAppearance.BorderColor=UI.Green;
+        left=UI.Add(body,new Panel{BackColor=UI.Surface},0,65,520,460);
+        title=UI.Text(left,"Preview",22,6,245,40,18,true);
+        draftState=UI.Text(left,"",265,6,230,40,14,true);draftState.TextAlign=ContentAlignment.MiddleRight;
+        UI.Add(left,draft,22,50,460,260);
+        info=UI.Text(left,"",22,312,460,48);
+        string[] names={"Indoor","Outdoor","Urban","Rainforest"};
+        string[] files={"indoor","outdoor","urban","rainforest_trail"};
+        for(int i=0;i<4;i++){
+            int j=i;
+            var b=photos[i]=UI.Action(left,names[i],0,0,110,88,delegate{mode.SelectedIndex=views[j];});
+            b.TextAlign=ContentAlignment.BottomCenter;b.Font=UI.Type(13,true);
+            b.AccessibleName=names[i]+" scene";
+            using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(files[i]+".thumb"))
+            using(var img=Image.FromStream(stream))b.Tag=new Bitmap(img);
+            b.Paint+=delegate(object sender,PaintEventArgs e){
+                var pic=(Bitmap)b.Tag;
+                int w=b.Width-8,h=b.Height-32;
+                float scale=Math.Max(w/(float)pic.Width,h/(float)pic.Height);
+                float sw=w/scale,sh=h/scale;
+                e.Graphics.DrawImage(pic,new Rectangle(4,4,w,h),(pic.Width-sw)/2,(pic.Height-sh)/2,sw,sh,GraphicsUnit.Pixel);
+                if(mode!=null && mode.SelectedIndex==views[j])using(var pen=new Pen(UI.Green,2))e.Graphics.DrawRectangle(pen,1,1,b.Width-2,b.Height-2);
+            };
+            b.Disposed+=delegate{((Bitmap)b.Tag).Dispose();};
+        }
+        right=UI.Add(body,new Panel{BackColor=Color.White},520,65,368,490);
+        for(int i=0;i<3;i++){
+            int idx=i;
+            tabs[i]=UI.Action(right,new[]{"Scene","Layout","Screen"}[i],16+i*112,12,112,38,delegate{Go(idx);});
+            tabs[i].FlatAppearance.BorderSize=0;
+            tabs[i].Paint+=delegate(object sender,PaintEventArgs e){if(page==idx)using(var brush=new SolidBrush(UI.Green))e.Graphics.FillRectangle(brush,0,35,112,3);};
+            pages[i]=UI.Add(right,new Panel{BackColor=Color.White,AutoScroll=true},0,56,368,440);
+        }
+        ScenePage();LayoutPage();ScreenPage();
+        measure.Register(values[0],values[1],values[2],values[4],values[5],values[6],values[7],gapsBox,widthsBox,heightBox,floorBox);
+        measureMode.SelectedIndexChanged+=delegate{ChangeUnits();};
+        bottom=UI.Add(body,new Panel{BackColor=UI.Ink},0,560,900,74);
+        status=UI.Text(bottom,"Output closed",22,6,250,31,16,true);status.ForeColor=Color.White;
+        activeOutput=UI.Text(bottom,"",22,35,300,30,13);activeOutput.ForeColor=Color.FromArgb(201,218,211);
+        full=UI.Action(bottom,"Fullscreen   F11",0,16,142,42,Full);
+        blank=UI.Action(bottom,"Blank   F8",0,16,122,42,Toggle);
+        show=UI.Action(bottom,"Show   F5",0,16,148,42,Present,true);
+        foreach(var b in new[]{full,blank}){
+            b.BackColor=UI.Ink;b.ForeColor=Color.White;b.FlatAppearance.BorderColor=UI.Sub;b.FlatAppearance.MouseOverBackColor=UI.Sub;
+        }
+        show.BackColor=Color.FromArgb(147,231,195);show.ForeColor=UI.Ink;show.FlatAppearance.MouseOverBackColor=Color.FromArgb(176,246,217);
+        Go(0);
+        Resize+=delegate{FitView();};FitView();
+    }
+    public void FitView(){
+        if(WindowState==FormWindowState.Minimized)return;
+        int w=Math.Max(790,ClientSize.Width),h=Math.Max(604,ClientSize.Height);
+        body.Size=new Size(w,h);
+        head.Width=w;calibrate.Left=w-148;saveRoom.Left=w-266;loadRoom.Left=w-384;notice.Width=w-714;
+        bottom.SetBounds(0,h-74,w,74);show.Left=w-170;blank.Left=w-304;full.Left=w-458;
+        activeOutput.Width=w-494;status.Width=w-494;
+        int l=w-369, ph=h-139;
+        left.Size=new Size(l,ph);right.SetBounds(l+1,65,368,ph);
+        foreach(var p in pages)p.Height=ph-56;
+        title.Width=l-210;draftState.SetBounds(l-190,6,168,40);
+        int th=Math.Min(108,Math.Max(78,ph/5));
+        int previewH=ph-th-124;
+        draft.SetBounds(22,50,l-44,previewH);
+        info.SetBounds(22,draft.Bottom+1,l-44,54);
+        for(int i=0;i<4;i++)photos[i].SetBounds(22+(l-36)*i/4,ph-th-15,(l-36)*(i+1)/4-(l-36)*i/4-8,th);
+    }
+    void ScenePage(){
+        var p=pages[0];
+        UI.Text(p,"View",20,6,190,22,14,true);
+        mode=UI.Pick(p,"View",Room.Names,20,31,193);mode.SelectedIndex=9;
+        UI.Text(p,"Time of day",224,6,116,22,14,true);
+        light=UI.Pick(p,"Time of day",new[]{"Day","Morning","Night"},224,31,116);
+        light.SelectedIndexChanged+=delegate{RefreshDraft();};
+        UI.Text(p,"Simulated distance (m)",20,83,318,20,14,true);
+        for(int i=0;i<3;i++){
+            string v=((i+1)*100).ToString();
+            distances[i]=UI.Action(p,v+" m",20+i*78,108,73,36,delegate{values[3].Text=v;});
+        }
+        Entry(p,3,"Custom","100",254,83,86);
+        UI.Text(p,"Figure",20,162,320,22,14,true);
+        fixture=UI.Pick(p,"Figure",Room.Fixtures,20,187,320);
+        showObject.Font=UI.Type(14);showObject.Checked=true;showObject.Text="Show figures in the scene";showObject.ForeColor=UI.Ink;
+        UI.Add(p,showObject,20,230,320,30);
+        sceneHint=UI.Text(p,"",20,264,320,48);
+        Entry(p,6,"Width (mm)","1000",20,266,154);Entry(p,7,"Height (mm)","1000",186,266,154);
+        Entry(p,9,"Panorama angle (°)","0",20,340,174);
+        resetView=UI.Action(p,"Reset angle",205,365,135,36,delegate{values[9].Text="0";});
+        mode.SelectedIndexChanged+=delegate{RefreshDraft();};
+        fixture.SelectedIndexChanged+=delegate{UpdateFixture();};
+        showObject.CheckedChanged+=delegate{RefreshDraft();};
+    }
+    void ScreenPage(){
+        var p=pages[2];
+        UI.Text(p,"Output display",20,4,160,22,14,true);
+        UI.Action(p,"Refresh",245,0,95,29,ResetRoutes);
+        route=UI.Pick(p,"Output display",new[]{"Laptop preview"},20,34,320);
+        Routes();route.SelectedIndexChanged+=delegate{if(!loading){Stop();RefreshDraft();}};
+        Entry(p,0,"Width (m)","4",20,82,154);Entry(p,1,"Height (m)","2.25",186,82,154);
+        UI.Action(p,"Use screen diagonal…",20,150,320,33,delegate{OpenGuide(true);});
+        Entry(p,2,"Distance to screen (m)","5",20,197,320);
+        Entry(p,4,"Eye offset X (m)","0",20,271,154);Entry(p,5,"Eye offset Y (m)","0",186,271,154);
+        UI.Action(p,"Centre eye",20,342,100,34,delegate{values[4].Text=values[5].Text="0";});
+        UI.Action(p,"Wall grid",130,342,100,34,delegate{mode.SelectedIndex=0;});
+        UI.Action(p,"Identify",240,342,100,34,delegate{mode.SelectedIndex=3;});
+        UI.Text(p,"Use Extend in Windows. Check the grid with a ruler after pressing Show.",20,382,320,52,13);
+    }
+    public void Go(int index){
+        page=index;
+        for(int i=0;i<3;i++){
+            pages[i].Visible=i==index;UI.Select(tabs[i],i==index);tabs[i].Invalidate();
+        }
+    }
+    public void SwitchPanel(){Go(page==1?0:1);}
+    void State(){
+        bool invalid=draft.Frame==null;
+        draftState.Text=invalid?"Check settings":live==null?"Private preview":published!=Fingerprint()?"Pending changes":dark?"Output blanked":"Up to date";
+        draftState.ForeColor=invalid?UI.Alert:UI.Green;
+        status.Text=live==null?"Output closed":dark?"Output blanked":fullscreen?"Laptop fullscreen":route.SelectedIndex==0?"Laptop preview":"Presenting";
+        activeOutput.Text=live==null?route.Text:Room.Names[live.Pattern]+(live.Pattern>=4?"    ·    "+light.Items[live.Light]:"")+(live.Pattern==0 || live.Pattern==3?"":"    ·    "+live.Range+" m")+(route.SelectedIndex==0?"":"    ·    "+route.Text);
+        blank.Text=dark?"Restore   F8":"Blank   F8";blank.Enabled=live!=null;
+        full.Enabled=route.SelectedIndex==0 && (!invalid || fullscreen);
+        show.Enabled=!invalid;
+        show.Text=dark?"Show now   F5":"Show   F5";
+        full.Text=fullscreen?"Exit full   F11":"Fullscreen   F11";
+        title.Text=mode.Text;
+        bool hidden=mode.SelectedIndex==0 || mode.SelectedIndex==3;
+        showObject.Enabled=!hidden;light.Enabled=mode.SelectedIndex>=4;
+        if(hidden)readout.Text="Pick a landscape to preview your layout.";
+        for(int i=0;i<4;i++){UI.Select(photos[i],views[i]==mode.SelectedIndex);photos[i].Invalidate();}
+        for(int i=0;i<3;i++)UI.Select(distances[i],values[3].Text==((i+1)*100).ToString());
+        bool pan=mode.SelectedIndex>=4 && mode.SelectedIndex<=6;
+        UI.Group(values[9]).Visible=resetView.Visible=pan;
+        bool custom=fixture.SelectedIndex==3;
+        UI.Group(values[6]).Visible=UI.Group(values[7]).Visible=custom;
+        sceneHint.Visible=!custom;
+        sceneHint.Text=mode.SelectedIndex==11?"Use a photo matching the output pixels. Restart after replacing the file.":mode.SelectedIndex==0 || mode.SelectedIndex==3?"Choose a landscape to see figures.":fixture.SelectedIndex==0?"A one-metre square for checking scale. Choose a figure above to compare sizes.":"British reference dimensions. SAF measurements are unverified.";
+    }
+}

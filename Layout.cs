@@ -60,79 +60,57 @@ public partial class Room {
 public partial class Desk {
     public TextBox countBox,gapsBox,widthsBox,heightBox,floorBox;
     public Choice spacingMode,anchorMode;
-    Panel layoutPanel=new Panel();
     Label readout;
-    Button layoutSwitch;
-    bool editingLayout;
-    Control[] screenControls;
     string[] Placement(){
-        return new[]{countBox.Text,spacingMode.SelectedIndex.ToString(),gapsBox.Text,widthsBox.Text,anchorMode.SelectedIndex.ToString(),heightBox.Text,floorBox.Text};
+        return new[]{countBox.Text,spacingMode.SelectedIndex.ToString(),measure.Get(gapsBox),measure.Get(widthsBox),anchorMode.SelectedIndex.ToString(),measure.Get(heightBox),measure.Get(floorBox)};
     }
     void SetPlacement(string[] a){
-        countBox.Text=a[0];spacingMode.SelectedIndex=int.Parse(a[1]);gapsBox.Text=a[2];widthsBox.Text=a[3];
-        anchorMode.SelectedIndex=int.Parse(a[4]);heightBox.Text=a[5];floorBox.Text=a[6];
+        countBox.Text=a[0];spacingMode.SelectedIndex=int.Parse(a[1]);measure.Set(gapsBox,a[2]);measure.Set(widthsBox,a[3]);
+        anchorMode.SelectedIndex=int.Parse(a[4]);measure.Set(heightBox,a[5]);measure.Set(floorBox,a[6]);
     }
-    TextBox Measure(string label,int x,int y,int w,string initial){
-        LabelAt(label,x,y,w,20,9,muted,false);
-        var box=new TextBox{Text=initial,AccessibleName=label,Font=new Font("Segoe UI",11),BackColor=field,ForeColor=paper,BorderStyle=BorderStyle.FixedSingle,MaxLength=1200};
-        box.SetBounds(x,y+23,w,28);body.Controls.Add(box);
-        box.TextChanged+=delegate{RefreshDraft();};return box;
-    }
-    public void SwitchPanel(){
-        editingLayout=!editingLayout;
-        foreach(var c in screenControls)c.Visible=!editingLayout;
-        layoutPanel.Visible=editingLayout;
-        if(editingLayout){
-            if(mode.SelectedIndex==0 || mode.SelectedIndex==3)mode.SelectedIndex=1;
-            showObject.Checked=true;
-            layoutPanel.BringToFront();
+    void LayoutPage(){
+        var p=pages[1];
+        Action update=delegate{RefreshDraft();};
+        countBox=UI.Input(p,"Figures","1",20,4,64,update);
+        UI.Text(p,"Even spacing presets",96,4,236,22,14,true);
+        for(int i=0;i<numbers.Length;i++){
+            string preset=numbers[i].ToString();
+            counts[i]=UI.Action(p,preset,96+i*41,29,39,36,delegate{countBox.Text=preset;spacingMode.SelectedIndex=0;});
         }
-        RefreshDraft();
-    }
-    void CreateLayout(){
-        layoutSwitch=ActionAt("Figure layout",263,266,241,29,true,SwitchPanel);
-        screenControls=body.Controls.Cast<Control>().Where(c=>c.Top>=332 && c.Top<674).ToArray();
-        var main=body;
-        body=layoutPanel;body.BackColor=BackColor;body.SetBounds(0,332,524,341);
-        countBox=Measure("Figures",20,2,74,"1");
-        LabelAt("Even spacing presets",106,2,375,20,9,muted,false);
-        int left=106;
-        foreach(int n in new[]{1,2,3,4,6,8}){
-            int preset=n;
-            ActionAt(n+"",left,22,61,30,false,delegate{
-                countBox.Text=preset.ToString();spacingMode.SelectedIndex=0;
-            });
-            left+=67;
-        }
-        LabelAt("SPACING    /    metres",20,60,235,22,9,muted,true);
-        spacingMode=ListAt(20,84,234,new[]{"Even across screen","Centre to centre","Shoulder to shoulder"});
-        gapsBox=Measure("Gap between neighbours",267,60,237,"1");
-        widthsBox=Measure("Shoulder width per person (m)",20,125,234,"0.45");
-        LabelAt("One value for all or a list from left to right, e.g.  1.2  1.5  1.2",267,125,237,54,9,muted,false);
-        LabelAt("VERTICAL PLACEMENT",20,184,234,22,9,muted,true);
-        anchorMode=ListAt(20,207,234,new[]{"Centred","Bottom above floor","Top below screen edge"});
-        heightBox=Measure("Height or inset (m)",267,184,237,"0");
-        floorBox=Measure("Screen bottom above floor (m)",20,248,234,"0");
-        LabelAt("Use the lower edge of the lit image as the screen bottom.",267,246,237,52,9,muted,false);
-        readout=LabelAt("",20,304,485,34,9,Projection.Mint,false);
+        UI.Text(p,"Spacing",20,74,200,22,14,true);
+        spacingMode=UI.Pick(p,"Spacing",new[]{"Even across screen","Centre to centre","Shoulder to shoulder"},20,98,320);
+        gapsBox=UI.Input(p,"Gap (m)","1",20,142,155,update);
+        widthsBox=UI.Input(p,"Shoulder width (m)","0.45",185,142,155,update);
+        layoutHint=UI.Text(p,"",20,140,320,57);
+        anchorMode=UI.Pick(p,"Vertical position",new[]{"Vertically centred","Bottom above floor","Top below screen edge"},20,218,320);
+        heightBox=UI.Input(p,"Height or inset (m)","0",20,263,155,update);
+        floorBox=UI.Input(p,"Screen bottom (m)","0",185,263,155,update);
+        Entry(p,8,"Row offset (%)","0",20,333,134);
+        help=UI.Text(p,"",166,333,174,68,13);
+        readout=UI.Text(p,"",20,404,320,48,13,true);
         spacingMode.SelectedIndexChanged+=delegate{RefreshDraft();};
         anchorMode.SelectedIndexChanged+=delegate{RefreshDraft();};
-        body=main;body.Controls.Add(layoutPanel);layoutPanel.Visible=false;
     }
     void UpdateLayoutControls(){
         bool many=countBox.Text.Trim()!="1";
-        gapsBox.Enabled=many && spacingMode.SelectedIndex!=0;
-        widthsBox.Enabled=many && spacingMode.SelectedIndex==2;
-        heightBox.Enabled=anchorMode.SelectedIndex!=0;
-        floorBox.Enabled=anchorMode.SelectedIndex==1;
-        layoutSwitch.Text=editingLayout?"Back to screen settings":"Figure layout   /   "+countBox.Text;
+        bool fixedGap=many && spacingMode.SelectedIndex!=0;
+        UI.Group(gapsBox).Visible=fixedGap;
+        UI.Group(widthsBox).Visible=fixedGap && spacingMode.SelectedIndex==2;
+        UI.Group(heightBox).Visible=anchorMode.SelectedIndex!=0;
+        UI.Group(floorBox).Visible=anchorMode.SelectedIndex==1;
+        layoutHint.Visible=!fixedGap;
+        layoutHint.Text=many?"Each figure sits in the centre of its own equal-width lane.":"Choose two or more figures to set the distance between them.";
+        int y=(anchorMode.SelectedIndex==0?267:333)+pages[1].AutoScrollPosition.Y;
+        UI.Group(values[8]).Top=help.Top=y;readout.Top=y+68;
+        help.Text=fixedGap || anchorMode.SelectedIndex!=0?"Enter one value or a list separated by spaces, left to right.":"Negative shifts left. Positive shifts right.";
+        for(int i=0;i<counts.Length;i++)UI.Select(counts[i],countBox.Text==numbers[i].ToString() && spacingMode.SelectedIndex==0);
         readout.Text="";
     }
     void DescribeLayout(Room r){
-        if(r.Count==1){readout.Text="One figure   /   centre "+r.Centres[0].ToString("0.###")+" m from left";return;}
+        if(r.Count==1){readout.Text="One figure   /   centre "+measure.Length(r.Centres[0])+" "+measure.Unit+" from left";return;}
         var steps=Enumerable.Range(1,r.Count-1).Select(i=>r.Centres[i]-r.Centres[i-1]).ToArray();
-        string step=steps.Min().ToString("0.###");
-        if(steps.Max()-steps.Min()>1e-8)step+="–"+steps.Max().ToString("0.###");
-        readout.Text=String.Format("{0} figures   /   {1} m centre spacing   /   {2:0.###} m first to last",r.Count,step,steps.Sum());
+        string step=measure.Length(steps.Min());
+        if(steps.Max()-steps.Min()>1e-8)step+="–"+measure.Length(steps.Max());
+        readout.Text=String.Format("{0} figures · {1} {3} apart · {2} {3} first to last",r.Count,step,measure.Length(steps.Sum()),measure.Unit);
     }
 }

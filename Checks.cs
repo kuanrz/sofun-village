@@ -17,6 +17,44 @@ static class Checks {
             b.Save("build/"+name+".png",ImageFormat.Png);
         }
     }
+    static void LargeDisplay(Room r,string file){
+        const int w=7680,h=4320;
+        using(var src=new Bitmap(w,h)){
+            using(var g=Graphics.FromImage(src))g.Clear(Color.DarkGreen);
+            for(int x=w/2-16;x<w/2+16;x++)src.SetPixel(x,101,x%2==0?Color.Black:Color.White);
+            src.Save(file,ImageFormat.Png);
+        }
+        try{
+            using(var photo=Scenery.ReadPhoto(file)){
+                r.Local=photo;r.Pattern=11;r.Visible=false;
+                foreach(int count in new[]{1,2}){
+                    using(var frame=new Bitmap(w/count,h))
+                    using(var g=Graphics.FromImage(frame)){
+                        for(int tile=0;tile<count;tile++){
+                            Projection.Paint(g,frame.Size,r,false,tile,count);
+                            for(int x=w/2-16;x<w/2+16;x++){
+                                if(x/(w/count)!=tile)continue;
+                                if(frame.GetPixel(x%(w/count),101)!=photo.GetPixel(x,101))throw new Exception("Native pixel mismatch");
+                            }
+                            Check(frame.GetPixel(0,0).ToArgb()==Color.DarkGreen.ToArgb(),"8K pixel edges");
+                        }
+                    }
+                }
+            }
+        }finally{File.Delete(file);}
+        r.Local=null;r.Visible=true;r.Pattern=9;
+        foreach(int width in new[]{3840,7680}){
+            using(var b=new Bitmap(width,width*9/16))
+            using(var g=Graphics.FromImage(b)){
+                Projection.Paint(g,b.Size,r,false,0,1);
+                int pixels=0;
+                for(int x=0;x<width;x++)if(b.GetPixel(x,b.Height/2).ToArgb()==Projection.Mint.ToArgb())pixels++;
+                Check(Math.Abs(pixels-r.Bounds(width,b.Height).Width)<=1,"native figure width");
+                var area=new Rectangle(width/2-200,b.Height/2-120,400,240);
+                using(var crop=b.Clone(area,b.PixelFormat))crop.Save("build/detail"+width+".png",ImageFormat.Png);
+            }
+        }
+    }
     public static int Run(){
         Directory.SetCurrentDirectory(AppDomain.CurrentDomain.BaseDirectory);
         Directory.CreateDirectory("build");
@@ -29,6 +67,8 @@ static class Checks {
             using(var d=new Desk(true,temp)){
                 d.Present();
                 Check(!d.Visible && d.outputs.Count==1 && !d.outputs[0].Visible && d.outputs[0].Surface.Preview,"hidden windows");
+                Directory.CreateDirectory(Path.GetDirectoryName(temp));
+                LargeDisplay(d.RefreshDraft(),Path.ChangeExtension(temp,"png"));
                 Room old=d.live;
                 d.mode.SelectedIndex=1;
                 foreach(int range in new[]{100,200,300,125}){
@@ -93,23 +133,84 @@ static class Checks {
                 d.fixture.SelectedIndex=1;Check(Close(d.draft.Frame.WallH,.05725),"UK11");
                 d.fixture.SelectedIndex=2;Check(Close(d.draft.Frame.WallH,.0285),"UK12");
                 d.fixture.SelectedIndex=0;d.mode.SelectedIndex=7;d.showObject.Checked=false;
-                d.ClientSize=new Size(552,844);
+                d.ClientSize=new Size(940,650);d.FitView();
+                var previous=d.live;
+                using(var guide=new Desk.Guide(d,false)){
+                    guide.Blank();Check(d.dark && d.outputs[0].Surface.Frame==null,"blank during setup");
+                    guide.Blank();Check(!d.dark && d.outputs[0].Surface.Frame==previous,"restore during setup");
+                    guide.method.SelectedIndex=1;guide.diagonal.Text="100";guide.ratio.Text="16:9";guide.Advance();
+                    Check(guide.step==1 && d.values[0].Text=="4","wizard private");
+                    guide.distance.Text="-5";guide.Advance();Check(guide.step==1,"invalid distance");
+                    guide.distance.Text="3";guide.Advance();guide.number.Text="2";guide.spacing.SelectedIndex=2;
+                    guide.gap.Text="4";guide.Advance();Check(guide.step==2,"reject oversized row");
+                    guide.gap.Text="0.8";guide.Advance();Check(guide.step==3,"ready for review");
+                    guide.MoveTo(2);Check(guide.gap.Text=="0.8","guide back");
+                    guide.Advance();
+                    Check(guide.sample.Frame.Count==2 && Close(guide.sample.Frame.Centres[1]-guide.sample.Frame.Centres[0],1.25),"review diagram");
+                    guide.Advance();
+                    Check(d.live==previous && d.draft.Frame.Count==2 && Close(d.draft.Frame.Width,2.2138),"wizard commits draft only");
+                }
+                using(var guide=new Desk.Guide(d,false)){
+                    guide.width.Text="9";guide.Advance();
+                    guide.sheet.Parent=null;guide.sheet.CreateControl();
+                    guide.MoveTo(0);Snap(guide.sheet,"guide");guide.Advance();guide.Advance();Snap(guide.sheet,"spacing");
+                    guide.Advance();Snap(guide.sheet,"review");
+                    guide.sheet.Dispose();
+                }
+                Check(Close(d.draft.Frame.Width,2.2138),"cancel keeps settings");
+                d.LoadRoom();d.mode.SelectedIndex=9;d.showObject.Checked=false;
+                d.Go(0);
                 d.body.Parent=null;
                 d.body.CreateControl();
+                d.showObject.Checked=true;
                 Snap(d.body,"desk");
-                using(var img=new Bitmap("build/desk.png"))Check(img.GetPixel(65,750).ToArgb()==Projection.Mint.ToArgb(),"control panel render");
+                d.ClientSize=new Size(814,608);d.FitView();
+                Check(d.body.Height==608 && d.body.Width==814,"compact footprint");
+                d.Go(2);Snap(d.body,"compact");d.Go(0);
+                d.ClientSize=new Size(940,650);d.FitView();
+                Check(d.mode.Visible && !d.values[0].Visible,"scene focus");
+                d.Go(2);Snap(d.body,"screen");Check(d.values[0].Visible && !d.mode.Visible && d.live==previous,"screen focus");
+                d.Go(0);
                 d.Present();d.SwitchPanel();d.countBox.Text="3";d.spacingMode.SelectedIndex=2;
                 d.widthsBox.Text="0.4 0.5 0.6";d.gapsBox.Text="0.8 1.2";
                 d.anchorMode.SelectedIndex=1;d.floorBox.Text="0.3";d.heightBox.Text="1.0 1.2 1.0";
-                d.values[3].Text="10";
+                d.values[3].Text="25";d.mode.SelectedIndex=10;
                 Check(!d.values[0].Visible && d.gapsBox.Visible,"only layout controls");
                 Snap(d.body,"layout");
+                var positions=d.draft.Frame;
+                d.measureMode.SelectedIndex=1;
+                Check(d.values[0].Text=="157.4803" && d.widthsBox.Text.StartsWith("15.748") && d.draft.Frame.Tops.SequenceEqual(positions.Tops),"inch layout");
+                d.measureMode.SelectedIndex=0;
+                Check(d.widthsBox.Text=="0.4 0.5 0.6" && d.draft.Frame.Centres.SequenceEqual(positions.Centres),"exact roundtrip");
+                for(int scene=8;scene<=10;scene++){
+                    d.mode.SelectedIndex=scene;
+                    var colours=new HashSet<Color>();
+                    for(int t=0;t<3;t++){
+                        d.light.SelectedIndex=t;
+                        var room=d.draft.Frame;
+                        using(var bmp=new Bitmap(800,450))
+                        using(var g=Graphics.FromImage(bmp)){
+                            Projection.Paint(g,bmp.Size,room,false,0,1);
+                            colours.Add(bmp.GetPixel(50,50));
+                            for(int j=0;j<3;j++){
+                                var b=positions.Bounds(800,450,j);
+                                Check(room.Bounds(800,450,j)==b && bmp.GetPixel((int)(b.Left+b.Width/2),(int)(b.Top+b.Height/2)).ToArgb()==Projection.Mint.ToArgb(),"scene alignment");
+                            }
+                            if(scene==8 && t==2 || scene==9 && t==1)bmp.Save("build/"+(scene==8?"night":"morning")+".png",ImageFormat.Png);
+                        }
+                    }
+                    Check(colours.Count==3,"time of day");
+                }
+                d.light.SelectedIndex=0;
                 d.LoadRoom();d.SwitchPanel();d.mode.SelectedIndex=7;d.showObject.Checked=false;
-                Check(d.values[0].Visible && !d.gapsBox.Visible,"only screen controls");
+                Check(d.mode.Visible && !d.gapsBox.Visible,"only scene controls");
+                d.Toggle();d.Go(1);d.Go(0);d.Full();
+                Check(d.dark && d.outputs[0].Surface.Frame==null,"fullscreen preserves blank");
+                d.Full();d.Toggle();
                 d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==Screen.PrimaryScreen.Bounds,"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);
-                foreach(int view in new[]{0,1,2,3,4,5,6,7}){
+                foreach(int view in new[]{0,1,2,3,4,5,6,7,8,9,10}){
                     d.mode.SelectedIndex=view;d.Present();
                     Check(d.live.Pattern==view,"view "+view);
                     o.Surface.Size=new Size(800,450);Snap(o.Surface,"view"+view);
@@ -127,6 +228,20 @@ static class Checks {
                     d.values[3].Text="10";d.showObject.Checked=true;d.Present();
                     Check(d.live.Fixture==4,"local only");Snap(o.Surface,"reference");
                 }else Check(d.draft.Frame==null,"missing photo disabled");
+                d.fixture.SelectedIndex=0;d.mode.SelectedIndex=8;
+                using(var guide=new Desk.Guide(d,false)){
+                    guide.roomUnits.SelectedIndex=1;guide.width.Text="160";guide.height.Text="90";guide.Advance();
+                    guide.distance.Text="120";guide.Advance();guide.number.Text="2";
+                    guide.spacing.SelectedIndex=2;guide.gap.Text="24";guide.shoulders.Text="16";guide.Advance();
+                    Check(guide.step==3 && Close(guide.sample.Frame.Eye,3.048),"inch wizard");
+                    guide.Advance();
+                }
+                Check(Close(d.draft.Frame.Width,4.064) && Close(d.draft.Frame.Centres[1]-d.draft.Frame.Centres[0],1.016),"inch gap");
+                d.fixture.SelectedIndex=3;d.values[6].Text="18";d.values[7].Text="36";
+                d.light.SelectedIndex=2;d.Save();d.measureMode.SelectedIndex=0;d.light.SelectedIndex=0;d.LoadRoom();
+                Check(d.measureMode.SelectedIndex==1 && d.light.SelectedIndex==2 && Close(d.draft.Frame.ObjectW,457.2),"custom inches and lighting saved");
+                var v2=File.ReadAllLines(temp).Take(21).ToArray();v2[0]="SV2";File.WriteAllLines(temp,v2);d.LoadRoom();
+                Check(d.measureMode.SelectedIndex==0 && d.light.SelectedIndex==0 && Close(d.draft.Frame.ObjectH,914.4),"SV2 migration");
                 d.ResetRoutes();d.body.Dispose();Check(d.live==null && d.outputs.Count==0 && d.route.SelectedIndex==0,"disconnect");
             }
             File.WriteAllText("build/checks.txt","PASS "+n+" checks. Hidden forms, no desktop input. Local reference: "+(Images.Reference!=null));
