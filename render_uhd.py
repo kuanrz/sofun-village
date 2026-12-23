@@ -91,10 +91,20 @@ for job in args[1:]:
   seam=mat((.06,.059,.055))
   for x in range(-8,9,3):box(x+.5,30,.0006,.008,68,.001,seam)
   for y in range(5,59,5):box(0,y,.0006,18,.007,.001,seam)
-  wall=mat(( .83,.84,.79),.83)
+  wall=mat((2.25,2.32,2.29),.66,'grey_plaster',2.4)
+  grain(wall,68,.1)
   foam=mat((.031,.031,.037),.95,'concrete_wall_004',3);grain(foam,160,.6)
   steel=mat((.13,.14,.14),.32)
   for side in [-1,1]:
+   for z in (1.24,2.55,3.91):
+    box(side*8.991,30,z,.033,63,.014,seam)
+   for y in range(6,59,6):
+    box(side*8.954,y,3.05,.085,.86,.41,steel,.015)
+    for j in range(8):box(side*8.90,y,2.9+j*.041,.031,.8,.02,black)
+    for z in (1.13,1.36,2.44,2.66):box(side*8.964,y-.83,z,.056,.032,.032,steel)
+    box(side*8.95,y-.98,4,.055,.062,2.25,steel)
+    box(side*8.96,y-.98,2.89,.079,.17,.22,steel,.01)
+   box(side*8.94,30,4.54,.09,64,.08,steel)
    box(side*9.16,29,2.7,.3,70,5.5,wall)
    box(side*9,29,.07,.025,70,.14,steel)
    for y in range(2,60,3):
@@ -149,12 +159,12 @@ for job in args[1:]:
   s.world.use_nodes=True;s.world.node_tree.nodes.get('Background').inputs[0].default_value=(.55,.67,.85,1)
   b.ops.object.light_add(type='SUN',rotation=(.49,-.5,.06));sun=b.context.object.data;sun.energy=2.3;sun.angle=.06
   s.view_settings.exposure=.13
-  grass=mat((.97,1.86,.78),.85,'grass_ground',7)
+  grass=mat((1.15,1.57,.91),.85,'grass_ground',7)
   if scene in ('outdoor','reference100'):
    view(1.58,36,.5)
    box(0,165,-.15,65,350,.3,grass)
    backdrop(365,396,51)
-   bank=mat((.76,1.56,.51),.87,'leafy_grass',6)
+   bank=mat((1.05,1.33,.81),.87,'leafy_grass',6)
    # Break up repeated ground tiles with broad uneven moisture and wear.
    for soil in (grass,bank):
     nodes=soil.node_tree.nodes;wire=soil.node_tree.links.new
@@ -169,21 +179,35 @@ for job in args[1:]:
     shade=nodes.new('ShaderNodeMixRGB');shade.blend_type='MULTIPLY';shade.inputs[0].default_value=1
     wire(base.links[0].from_socket,shade.inputs[1]);wire(ramp.outputs[0],shade.inputs[2]);wire(shade.outputs[0],base)
    for side in [-1,1]:
-    box(side*17.4,165,1.52,12,350,2,bank).rotation_euler.y=-side*.54
+    # A continuous bank with a rolling crest and a sheltered foot.
+    verts=[];faces=[]
+    for row in range(351):
+     y=row-8
+     for col in range(14):
+      x=11.7+col
+      z=-.23+min(col,10)*.585+(.48*math.sin(y*.14+side)+.24*math.sin(y*.48)+.12*math.sin(y*1.7+col))*(.28+.072*col)
+      verts.append((side*x,y,z))
+      if row and col:
+       n=len(verts)-1;quad=(n-15,n-14,n,n-1);faces.append(quad if side>0 else quad[::-1])
+    mesh=b.data.meshes.new('bank');mesh.from_pydata(verts,[],faces);mesh.materials.append(bank)
+    for poly in mesh.polygons:poly.use_smooth=True
+    s.collection.objects.link(b.data.objects.new('bank',mesh))
    box(0,332,1.27,34,10,5,bank).rotation_euler.x=.55
    # Tufts use a shared mesh with individually oriented, tapered blades.
    blades=[mat((v*.47,v,v*.14),.9) for v in [.085,.155,.205,.27,.32]]
    verts=[];faces=[];ids=[]
-   for i in range(144000 if res>1000 else 23000):
+   for i in range(208000 if res>1000 else 23000):
     y=4.4+49*random.random()**2;x=random.uniform(-1,1)*min(12,y*.57)
     z=0
     if i%6==0:
      x=random.choice([-1,1])*random.uniform(12,21);y=random.uniform(18,61)
-     z=1.52+(abs(x)-17.4)*math.tan(.54)+1/math.cos(.54)
+     col=abs(x)-11.7
+     z=-.25+col*.585+(.48*math.sin(y*.14+(1 if x>0 else -1))+.24*math.sin(y*.48)+.12*math.sin(y*1.7+col))*(.28+.072*col)
+    if math.sin(x*2.5)+math.sin(y*3.3+x)+math.cos(x*6.2-y*4.2)>2.16:continue
     for j in range(5):
      a=random.uniform(0,6.283);u,v=math.cos(a),math.sin(a)
      p=x+u*.018;q=y+v*.018;k=len(verts)
-     verts.extend([(p-.004*v,q+.004*u,z-.003),(p+.004*v,q-.004*u,z-.003),(p+u*.028,q+v*.028,z+random.uniform(.012,.043))])
+     verts.extend([(p-.002*v,q+.002*u,z-.003),(p+.002*v,q-.002*u,z-.003),(p+u*.014,q+v*.014,z+random.uniform(.007,.027))])
      faces.append((k,k+1,k+2));ids.append(random.randrange(5))
    mesh=b.data.meshes.new('grass');mesh.from_pydata(verts,[],faces)
    for m in blades:mesh.materials.append(m)
@@ -213,13 +237,15 @@ for job in args[1:]:
    view(1.64,32.15,.589)
    sun.energy=3.4;sun.angle=.09
    s.view_settings.exposure=-.24
-   stone=mat((1.86,1.63,1.31),.16,'grey_plaster',6);grain(stone,80,.04)
+   stone=mat((1.86,1.83,1.79),.24,'grey_plaster',6);grain(stone,80,.04)
    trim=mat((.19,.12,.068),.27)
    cream=mat((.76,.67,.51),.44)
    glass=mat((.037,.078,.095),.105)
    glass.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.43
    trim.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.74
-   glow=mat((1,.48,.16),emit=6)
+   glow=mat((1,.73,.49),emit=4)
+   bays=[mat(c,.18) for c in [(.11,.16,.165),(.19,.12,.09),(.034,.061,.095)]]
+   retail=[mat(c,emit=2.2) for c in [(1,.74,.52),(.75,.91,1),(.92,.85,.63)]]
    sky=mat((.57,.83,1),emit=2.6)
    box(0,163,-.12,38,345,.24,stone)
    for x in range(-10,11,2):box(x,36,.0006,.013,84,.001,trim)
@@ -230,9 +256,16 @@ for job in args[1:]:
      box(side*14,36,z+2.4,1,84,4.8,cream)
      for y in range(0,76,6):
       box(side*13.42,y,z+2.13,.28,5.58,4.16,glass)
-      box(side*13.21,y,z+2.14,.18,5.11,3.63,trim)
-      for k in range(9):box(side*13.08,y+k*.55-2.2,z+2.14,.15,.052,3.58,cream)
-      box(side*13,y,z+4.07,.22,5.05,.09,glow)
+      box(side*13.21,y,z+2.14,.18,5.11,3.63,random.choice(bays))
+      if random.random()<.46:
+       for n in range(17):box(side*13.09,y,z+.36+n*.2,.13,5.1,.026,trim)
+      else:
+       box(side*12.98,y,z+3.45,.23,4.9,.039,random.choice(retail))
+       for n in (-1,1):
+        box(side*12.91,y+n*.68,z+1.47,.09,.043,2.87,trim)
+        box(side*12.84,y+n*.1,z+1.26,.06,.043,.49,ivory)
+      for k in (0,1,7,8):box(side*13.08,y+k*.55-2.2,z+2.14,.15,.052,3.58,cream)
+      box(side*13,y,z+4.07,.22,random.choice([3.15,4.55,5.05]),.065,glow)
       box(side*10.5,y+3,z+2.4,.96,.82,4.8,stone,.04)
       box(side*10.5,y+3,z+.22,1,.86,.44,trim)
       light((side*11.8,y,z+4.14),(side*13,y,z+1.8),220,2.2)
@@ -262,9 +295,12 @@ for job in args[1:]:
    box(0,163,-.1,44,345,.2,mat((2.15,2.06,1.96),.82,'asphalt_02',7))
    for side in [-1,1]:
     for y in range(4,104,6):
-     x=side*6.0
+     x=side*4.84
      box(x,y,.004,.32,.59,.008,black)
      for k in range(14):box(x,y-.26+k*.04,.01,.31,.019,.012,metal)
+   for y in (8.3,14.9,26.3,43,67,87):
+    x=random.choice([-1,1])*random.uniform(2.9,4.4)
+    box(x,y,.0006,.87,1.21,.001,mat((1.63,1.57,1.49),.89,'asphalt_02',3))
    def avenue_tree(x,y):
     bark=mat((.34,.27,.19),.93,'concrete_wall_004',1.5)
     leaves=[mat((v*.67,v*1.48,v*.25),.84) for v in [.05,.095,.134,.207,.28]]
@@ -288,7 +324,12 @@ for job in args[1:]:
       for j in range(72 if y<38 else 28):
        p=b+Vector((rand(.88),rand(.81),rand(.48)))
        u=Vector((rand(.17),rand(.18),rand(.077)));v=Vector((-u.y,u.x,rand(.075)))*.52
-       k=len(verts);verts.extend([p-u,p+v,p+u,p-v]);faces.append((k,k+1,k+2,k+3));ids.append(random.randint(1,5))
+       k=len(verts);tone=random.randint(1,5)
+       # Fold each leaf about a curved midrib and narrow its pointed tip.
+       v*=.68;dip=Vector((0,0,-.029))
+       verts.extend([p-u,p-u*.38+v*.88+dip,p+u*.32+v*.69+dip,p+u+dip,p+u*.32-v*.69+dip,p-u*.38-v*.88+dip,p])
+       for a,c,d in ((0,1,6),(6,1,2),(6,2,3),(6,3,4),(6,4,5),(6,5,0)):
+        faces.append((k+a,k+c,k+d));ids.append(tone)
     a=Vector((x,y,0));b=a+Vector((rand(.4),rand(.33),random.uniform(2.43,3.76)))
     branch(a,b,.32,.21)
     for j in range(5):
@@ -306,6 +347,7 @@ for job in args[1:]:
     box(side*6.53,52,.06,2.72,112,.12,grass)
     box(side*8.9,52,.09,2.25,112,.18,curb)
     for j in range(98):
+     if j%8==1:box(side*4.94,j*1.1,.002,.163,1.06,.003,grey)
      box(side*5.14,j*1.1,.086,.19,1.088,.17,curb,.012)
     for j in range(10):avenue_tree(side*6.26,6+j*10+random.uniform(-1,1))
     for start in [1,37,73]:
@@ -315,6 +357,10 @@ for job in args[1:]:
       y=start+i*3
       box(side*9.44,y,1.64,.54,.54,3.28,wall,.02)
       box(side*9.44,y,.46,.56,.56,.62,grey)
+      if i%3==1:
+       box(side*13.02,y,1.2,.16,1.36,2.34,green)
+       box(side*12.91,y+.45,1.12,.14,.19,.058,metal)
+       box(side*12.85,y,.3,.52,1.44,.12,curb)
       if i%4==0:box(side*8.94,y,6,.125,.125,12,metal)
      for j in range(3):
       z=3.2+3*j
@@ -343,8 +389,9 @@ for job in args[1:]:
    inst.location.y=index*step;s.collection.objects.link(inst)
  s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=98
  daylight.setup(s,scene,period,box,mat,light)
- s.cycles.samples=5 if res<1000 else 16
+ s.cycles.samples=6 if res<1000 else 32
+ s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.023;s.cycles.adaptive_min_samples=8 if res>=1000 else 3
  s.cycles.denoising_use_gpu=True
  s.render.image_settings.quality=95
- s.render.filepath=str(root/'build'/('v10-'+scene+'-'+period+'-'+str(res)+'.jpg'))
+ s.render.filepath=str(root/'build'/('v11-'+scene+'-'+period+'-'+str(res)+'.jpg'))
  b.ops.render.render(write_still=True);print('RESULT',scene,res)

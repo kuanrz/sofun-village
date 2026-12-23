@@ -69,7 +69,7 @@ public partial class Desk {
         quickStatus=UI.Text(bottom,"",22,5,300,33,17,true);
         quickDetail=UI.Text(bottom,"",22,35,300,31,13);
         quickDetail.AutoEllipsis=true;
-        startWall=UI.Action(bottom,"Start",0,14,182,46,StartQuick,true);
+        startWall=UI.Action(bottom,"Start",0,14,182,46,()=>{if(live!=null && !dark && outputs[0].Surface.Preview && published==Fingerprint())QuickFullscreen();else StartQuick();},true);
         endWall=UI.Action(bottom,"Stop   Esc",0,14,104,46,Stop);
         if(info.ForeColor==UI.Alert)message=info.Text;
         else if(notice.Text=="Picture missing" || notice.Text=="Backup loaded")message=notice.Text;
@@ -116,7 +116,7 @@ public partial class Desk {
         bool multi=chosen.Length==0 && Screen.AllScreens.Count(s=>!s.Primary)>1;
         bool readyToShow=external && !multi && RoomChecked;
         destination.Text=!external?"Connect a projector":multi?"Choose a display":chosen.Length>1?"Multiple displays":"External display";
-        instructions.Text=!external?"Connect the cable. Press Win + P and choose Extend. You can still try scenes here.":multi?"Open Advanced, then Screen. Choose the projector you want to use.":changedDisplay?"Display changed. Check the grid before showing your scene.":RoomChecked?"Select a scene below the preview. Check the grid again if the projector moved.":"Calibrate once for this room. Then check the projected grid with a ruler.";
+        instructions.Text=!external?"F11 fills this screen. For a projector, connect the cable and choose Extend with Win + P.":multi?"Open Advanced, then Screen. Choose the projector you want to use.":changedDisplay?"Display changed. Check the grid before showing your scene.":RoomChecked?"Select a scene below the preview. Check the grid again if the projector moved.":"Calibrate once for this room. Then check the projected grid with a ruler.";
         setupState.Text=!external?"Laptop only":multi?"Multiple screens detected":target.Width+" × "+target.Height+"    /    "+(RoomChecked?"Grid confirmed":"Grid check needed");
         setupState.ForeColor=readyToShow?UI.Green:Color.FromArgb(255,202,125);
         checkWall.Enabled=!multi && live==null && frame!=null;
@@ -137,16 +137,19 @@ public partial class Desk {
             quickCounts[i].Enabled=editable;
             UI.Select(quickCounts[i],countBox.Text==numbers[i].ToString());
         }
-        summary.Text=editable && frame!=null?Photography.Description(frame.Pattern,(int)Math.Ceiling(target.Width*AdaptiveScene.Zoom(frame)),(int)Math.Ceiling(target.Height*AdaptiveScene.Zoom(frame))):!editable?"Use Reset scene for a standard figure layout.":"Reset keeps room measurements and saved presets.";
+        summary.Text=editable && frame!=null?Photography.Description(frame,target.Width,target.Height):!editable?"Use Reset scene for a standard figure layout.":"Reset keeps room measurements and saved presets.";
         if(editable && frame!=null)summary.Text=light.Items[frame.Light]+" · "+summary.Text+" · "+AdaptiveScene.Status(frame);
         quickDetail.Width=quickStatus.Width=body.Width-(live==null?240:474);
         quickStatus.Text=live==null?"Preview only":dark?"Screen blanked":published!=Fingerprint()?"Changes pending":outputs[0].Surface.Preview?"Laptop preview":"Showing on screen";
         quickStatus.ForeColor=live!=null && !dark?UI.Green:UI.Ink;
-        quickDetail.Text=live!=null?Room.Names[live.Pattern]+"   ·   "+live.Range+" m"+OutputPixels()+"   ·   "+(dark?"F8 to restore":"F8 to blank"):!external?"The preview stays on this computer.":readyToShow?"Ready to show on the external display.":"Setup changes stay in the preview.";
+        quickDetail.Text=live!=null?Room.Names[live.Pattern]+"   ·   "+live.Range+" m"+OutputPixels()+"   ·   "+(dark?"F8 to restore":"F8 to blank"):!external?"F5 opens a window. F11 fills this screen.":readyToShow?"Ready to show on the external display.":"Setup changes stay in the preview.";
         if(message.Length>0)quickDetail.Text=message;
-        startWall.Text=live!=null?(dark?"Restore   F8":"Apply changes   F5"):multi || chosen.Length>1?"Choose display":!external?"Laptop preview":!readyToShow?"Verify grid":"Start   F11";
+        startWall.Text=live!=null?(dark?"Restore   F8":"Apply changes   F5"):multi || chosen.Length>1?"Choose display":!external?"Fullscreen   F11":!readyToShow?"Verify grid":"Start   F11";
         startWall.Enabled=dark || (frame!=null && (live==null || published!=Fingerprint()));
-        if(live!=null && !dark && published==Fingerprint())startWall.Text="Up to date";
+        if(live!=null && !dark && published==Fingerprint()){
+            startWall.Enabled=outputs[0].Surface.Preview && frame!=null;
+            startWall.Text=startWall.Enabled?"Fullscreen   F11":"Up to date";
+        }
         if(frame!=null && frame.Visible && AdaptiveScene.Supports(frame.Pattern)){
             info.Text=frame.Range+" m   ·   "+frame.Count+(frame.Count==1?" figure":" figures")+"   ·   "+fixture.Text+"   ·   "+(frame.HasWeather?weather.Text:"Clear")+"   ·   "+light.Text;
         }
@@ -160,16 +163,29 @@ public partial class Desk {
         }finally{loading=false;}
         message="";ApplyScene(0);
     }
-    public void StartQuick(){
+    internal void QuickFullscreen(){
+        if(live!=null && !outputs[0].Surface.Preview){Stop();return;}
+        if(live!=null){
+            if(route.SelectedIndex==0 && Screen.AllScreens.Count(s=>!s.Primary)>1){SetSimple(false);Go(2);return;}
+            if(AutoDisplay()!=Screen.PrimaryScreen.Bounds && !RoomChecked){
+                message="Stop and verify the grid before projecting.";UpdateQuick();return;
+            }
+            Full();return;
+        }
+        StartQuick();
+    }
+    public void StartQuick(){StartQuick(true);}
+    internal void StartQuick(bool fill){
         message="";
         if(dark){Toggle();return;}
         if(draft.Frame==null)return;
         if(live!=null){
-            if(!outputs[0].Surface.Preview && !RoomChecked){message="Stop and check the grid before applying changes.";UpdateQuick();return;}
+            if(!outputs[0].Surface.Preview && outputs[0].Bounds!=Screen.PrimaryScreen.Bounds && !RoomChecked){message="Stop and check the grid before applying changes.";UpdateQuick();return;}
             if(published!=Fingerprint())Present();return;
         }
+        if(!fill && route.SelectedIndex==0){Present();return;}
         if(routes[route.SelectedIndex].Length>1 || (route.SelectedIndex==0 && Screen.AllScreens.Count(s=>!s.Primary)>1)){SetSimple(false);Go(2);return;}
-        if(AutoDisplay()==Screen.PrimaryScreen.Bounds){Present();return;}
+        if(AutoDisplay()==Screen.PrimaryScreen.Bounds){if(fill)Full();else Present();return;}
         if(!RoomChecked){CheckDisplay();return;}
         Full();
         if(!testing)Activate();

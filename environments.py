@@ -34,6 +34,20 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
  zinc=mat((.25,.28,.29),.24)
  brass=mat((.49,.29,.11),.24)
  wood=mat((.78,.39,.16),.48,'grey_plaster',2)
+ # Timber fibres run along planks, with independent board tones and dull weathered streaks.
+ def timber(tint):
+  m=mat(tint,.54)
+  n=m.node_tree.nodes;link=m.node_tree.links.new
+  scale=n.new('ShaderNodeVectorMath');scale.operation='MULTIPLY';scale.inputs[1].default_value=(49,1.8,39)
+  link(n.new('ShaderNodeTexCoord').outputs['Object'],scale.inputs[0])
+  noise=n.new('ShaderNodeTexNoise');noise.inputs['Detail'].default_value=5
+  link(scale.outputs[0],noise.inputs[0])
+  ramp=n.new('ShaderNodeValToRGB')
+  for el,pos,mul in zip(ramp.color_ramp.elements,(.24,.72),(.36,1.34)):
+   el.position=pos;el.color=tuple(v*mul for v in tint)+(1,)
+  link(noise.outputs[0],ramp.inputs[0]);link(ramp.outputs[0],n.get('Principled BSDF').inputs['Base Color'])
+  grain(m,18,.09)
+  return m
  warm=mat((1,.48,.16),emit=5)
  leaf=mat((.53,1.1,.37),.9,'leafy_grass',4)
  for metal,metallic in ((brass,.78),(zinc,.69),(coal,.25)):
@@ -80,8 +94,14 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    edge=choose([zinc,coal,stone])
    for z in range(2,int(h),3):box(x,y-8.57,z,w,.19,.19,edge)
    for k in range(9):box(x+(k-4)*w/9,y-8.54,h/2,.14,.16,h,edge)
-   for j in range(32):
-    box(x+R(-.4,.4)*w,y-8.64,R(2,h-1),R(.4,2.3),.06,1.23,choose(windows))
+   for j in range(2,int(h)-2,3):
+    if R(0,1)<.32:box(x,y-8.63,j+.26,w,.32,.48,edge)
+    for col in random.sample(range(8),3):
+     box(x+(col-3.5)*w/9,y-8.64,j+1.42,w/9-.14,.08,2.38,choose(windows))
+   for j in range(4):
+    d=R(.55,3.3);box(x+R(-.32,.32)*w,y-3,h+2+d/2,1.52,2,d,zinc)
+   if i%4==1:
+    for side in sides:box(x+side*w*.48,y-8.67,h*.49,.36,.56,h*.98,pale)
    if i%3==0:box(x,y,h+4,.21,.21,8,zinc)
  if scene=='waterfront':
   sea();city()
@@ -106,13 +126,24 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    box(x,y,-.86,9,3,1.4,coal);box(x,y,.35,5,2.4,1.1,pale)
  elif scene=='coastal':
   s.view_settings.exposure=.42;sea();deck(6.2,wood,3)
-  for i in range(-32,33):box(i*.19,40,.002,.008,92,.003,coal)
+  boards=[timber((v,v*.59,v*.34)) for v in (.24,.31,.28,.35,.39,.42)]
+  for i in range(-32,33):
+   for y in range(0,86,6):
+    cy=y+(i%3)*2
+    box(i*.19,cy,.004,.185,5.992,.008,choose(boards),.002)
+    if y<28:
+     for dx in (-.054,.054):box(i*.19+dx,cy+2.95,.009,.012,.012,.003,zinc)
+  for i in range(45):
+   x=R(-310,310);h=R(1,9);box(x,445,h/2,22,17,h,stone)
   for side in sides:
    railing(side*6,-2,84)
    for y in range(3,86,7):
     x=side*5.58
     box(x,y,2.1,.34,.34,4.2,wood,.012)
     box(x,y,.29,.44,.44,.58,stone)
+    for z in (.68,2.99,3.84):
+     box(x,y,z,.36,.36,.088,zinc)
+     box(x-side*.19,y,z,.043,.05,.045,coal)
     beam((x,y,2.95),(side*4.05,y,4.25),.17,wood)
     beam((x,y,4.09),(0,y,6.38),.23,wood)
     box(x/2,y,5.465,6.1,7.02,.17,wood).rotation_euler.y=side*.389
@@ -122,6 +153,11 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
   for i in range(27):
    x=R(-245,245);y=R(345,510)
    box(x,y,-.35,27,4,2.4,coal);box(x-9,y,2,4,3,3,pale)
+   box(x-9,y-1.59,2.4,3.9,.1,.61,coal)
+   box(x-9,y,4.69,.17,.16,2.76,pale)
+   for dx in (2,9):
+    beam((x+dx,y,1),(x+dx-3,y,5),.26,zinc)
+    beam((x+dx-3,y,5),(x+dx+1,y,4),.17,zinc)
    for j in range(4):box(x+j*4-4,y,1.64,3.89,3,1.8,choose([wood,zinc,stone]))
  elif scene=='civic':
   light((0,6,8),(0,9,0),1150,6);deck(17,stone,2.7);backdrop(340,99,14)
@@ -129,6 +165,12 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    box(side*13,36,6,1,87,12,pale)
    for y in range(1,82,6):
     x=side*7.9
+    for z in (1.21,2.78,4.35,5.92,7.49):box(x,y,z,.89,.89,.023,zinc)
+    for z in (.08,.38):box(x,y,z,1.236,1.236,.032,stone)
+    if y%12==1:
+     box(x-side*.49,y,2.82,.16,.36,.82,coal,.016)
+     box(x-side*.58,y,2.82,.04,.25,.56,warm)
+    box(x-side*.69,y,8.13,.065,5.97,.07,zinc)
     for z,r,h in [(.27,1.22,.54),(.6,1,.18),(4.24,.84,7.16),(7.86,1.06,.24),(8.12,1.34,.29)]:
      box(x,y,z,r,r,h,pale,.03)
     for i in range(-3,4):box(x-side*.413,y+i*.106,4.28,.042,.046,6.83,stone,.015)
@@ -150,6 +192,10 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    for y in range(0,86,6):
     x=side*6.4;paint=choose(paints);trim=choose([jade,coal,wood])
     box(side*10,y,5,1,6,10,paint)
+    box(x+side*.31,y+.34,2,.083,.084,4,zinc)
+    for z in (.58,2.8,3.43):box(x+side*.31,y+.34,z,.112,.101,.046,coal)
+    box(side*5.06,y,3.77,.13,6,.12,zinc)
+    beam((x,y,2.96),(side*5.37,y,3.77),.087,trim)
     box(x,y,2,.49,.49,4,pale,.03)
     box(x,y,.49,.57,.57,.98,trim,.02)
     for z,w,h in [(1,.63,.08),(3.6,.68,.32),(4,.81,.54),(7.7,.94,.25),(8,1.14,.18)]:
@@ -164,9 +210,12 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
      t=y+j*1.66
      box(side*6.05,t,5.93,.18,1.43,2.87,pale)
      box(side*5.94,t,5.91,.11,1.19,2.59,trim)
-     for k in range(16):box(side*5.86,t,5.01+k*.125,.083,1.11,.081,trim).rotation_euler.y=.54
+     angle=R(.16,1.08)
+     for k in range(16):box(side*5.86,t,5.01+k*.125,.083,1.11,.081,trim).rotation_euler.y=angle
      box(side*5.81,t,5.93,.09,.06,2.54,trim)
-    for t in [y-1.48,y+1.48]:
+    for t in ([y] if (y//6+side)%3==0 else [y-1.48,y+1.48]):
+     box(side*5.32,t,3.63,.92,.067,.07,wood)
+     for z in (2.84,3.04,3.23):box(side*5.32,t,z,.492,.492,.018,brass,.008)
      box(side*5.32,t,3.23,.033,.033,1.48,brass)
      box(side*5.32,t,3.05,.48,.48,.58,red,.21)
      for z in [2.76,3.34]:box(side*5.32,t,z,.22,.22,.06,brass)
@@ -185,7 +234,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
      z=i*3.1;dx=x+(i//4%2)*side*3
      box(dx+side*2,y,z+1.5,4.4,13.92,3.1,blue)
      box(dx+side*.92,y,z,5.36,14,.44,pale)
-     for j in range(32):
+     for j in range(8):
       t=y-6.125+j*1.75
       box(dx-side*.25,t,z+1.52,.17,.11,3,pale if j%3==0 else coal)
       if random.random()<.42:box(dx-side*.31,t+.68,z+1.49,.08,1.23,2.85,choose([stone,zinc,pale]))
@@ -199,6 +248,13 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
   for y,z in [(27,12),(68,7)]:
    for i in range(4):
     box(0,y,z+i*3,29,8,.39,pale)
+    if i==0:
+     for x in range(-12,13,3):box(x,y,z-.26,.18,8,.22,stone)
+     for t in (-3.4,-2.9,2.7):box(0,y+t,z-.31,26,.097,.123,zinc)
+    for j in range(-11,11):
+     if R(0,1)<.64:
+      drop=R(.34,1.87)
+      box((j+.5)*1.26,y-3.37,z+2.8+i*3-drop*.5,1.1,.06,drop,choose([stone,zinc,pale]))
     box(0,y,z+1.54+i*3,29,6.6,3,blue)
     for j in range(-11,12):box(j*1.26,y-3.45,z+1.54+i*3,.16,.48,3,pale)
     box(0,y-3.9,z+.53+i*3,29,.26,.87,pale)
@@ -232,14 +288,17 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
     for r,z in [(8.3,24.6),(7.3,23.6),(6.3,22.6),(4.7,21.1)]:
      beam(ring(i,r,z),ring(i+1,r,z),.21,zinc)
      beam(ring(i,8.3,24.6),ring(i,4.7,21.1),.09,zinc)
-   mist=[mat((v*.75,v*.91,v),.38,emit=.46) for v in [.24,.49,.72,1,1.5]]
-   for i in range(400):
+   mist=[mat((v*.75,v*.91,v),.29,emit=.15) for v in [.24,.49,.72,1,1.5]]
+   for i in range(530):
     a=R(0,pi*2);speed=R(.62,1.03);m=choose(mist)
     for j in range(5):
      def spray(n):
       r=4.7*speed*(1-.33*(n/5)**.54)
       return (r*cos(a),65+r*sin(a),21.24-n*4.14)
-     beam(spray(j),spray(j+1),R(.029,.122),m)
+     beam(spray(j),spray(j+1),R(.009,.069),m)
+   for i in range(650):
+    a=R(0,2*pi);r=R(2.1,4.3);h=R(.68,1.82)
+    beam((r*cos(a),65+r*sin(a),h),((r+.045)*cos(a),65+(r+.045)*sin(a),h-.12),.021,choose(mist))
    light((0,58,18),(0,65,9),3300,7)
    for ob in list(s.collection.objects)[waterfallStart:]:ob.location.x+=11.9
  if scene in ('garden','rainforest','courtyard'):
@@ -250,6 +309,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
     for plant in range(135 if k==0 else 90):
      y=R(1,85);x=side*(R(6.45,7.8)+k*4);z=.67 if scene=='courtyard' else .85+k*2.54
      height=R(.45,1.57)*(1+1.54*k)
+     if scene=='garden' and k==0:height*=.6+.32*sin(y*.47)
      if k==0 and plant%11==0:
       beam((x,y,z),(x,y,z+3.7),.17,wood);z+=3.69;height=2.9
      tint=random.randrange(4)
@@ -257,14 +317,21 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
       a=R(0,2*pi);l=height*R(.42,1.24);w=l*R(.045,.151);lift=R(.11,.94)
       tone=choose([tint,tint+1,1])
       if scene=='garden' and i<6 and k==0 and height<2:
-       tone=5+plant//9%3;lift=1.47;w*=.67
+       tone=5+plant//9%3;lift=1.21;w*=1.32;l*=.82
       for j in range(7):
        t=j/6;r=l*t*(1.21-lift*.6);half=w*sin(t*pi)**.76
+       if tone>=5:half*=.38+t
        for h in [-1,0,1]:verts.append((x+cos(a)*r+h*half*sin(a),y+sin(a)*r-h*half*cos(a),z+l*(lift*t+.41*sin(t*pi))-.21*half*abs(h)))
        if j:
         n=len(verts)-6
         for b in [n,n+1]:faces.append((b,b+1,b+4,b+3));ids.append(tone)
   mesh=bpy.data.meshes.new('foliage');mesh.from_pydata(verts,[],faces)
-  for color in colors:mesh.materials.append(mat(color,.43))
+  for color in colors:
+   m=mat(color,.45);n=m.node_tree.nodes;link=m.node_tree.links.new
+   leaf=n.get('Principled BSDF');mix=n.new('ShaderNodeMixShader');mix.inputs[0].default_value=.21
+   trans=n.new('ShaderNodeBsdfTranslucent');trans.inputs[0].default_value=tuple(v*1.6 for v in color)+(1,)
+   link(leaf.outputs[0],mix.inputs[1]);link(trans.outputs[0],mix.inputs[2]);link(mix.outputs[0],n.get('Material Output').inputs[0])
+   mesh.materials.append(m)
+  for poly in mesh.polygons:poly.use_smooth=True
   mesh.polygons.foreach_set('material_index',ids)
   s.collection.objects.link(bpy.data.objects.new('planting',mesh))

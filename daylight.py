@@ -48,6 +48,8 @@ def setup(s,scene,period,box,mat,light):
    strength.default_value=.036 if night else .55 if dawn else .88
   elif abs(strength.default_value-2.6)<.01:
    strength.default_value=.032 if night else 1 if dawn else 2.35
+  elif scene=='atrium' and strength.default_value>=2:
+   strength.default_value*=.89 if night else .32 if dawn else .105
   elif strength.default_value>2:
    strength.default_value*=.8 if night else .64 if dawn else .29
   # Spatially varying roughness breaks up the uniform plastic highlights.
@@ -75,6 +77,9 @@ def setup(s,scene,period,box,mat,light):
   x,z,step={'urban':(5.94,4.6,14),'civic':(7.29,5,12),'heritage':(6.05,3.42,6),
             'courtyard':(5.61,1.1,7),'waterfront':(5.56,1.12,9)}.get(scene,(5.68,.82,9))
   for side in (-1,1):
+   if scene in ('rainforest','garden') and night:
+    for y in range(9,81,11):
+     light((side*5.86,y,1.08),(side*7.8,y,3.4),95,1.5).data.color=(.85,1,.69)
    for y in range(7 if scene=='waterfront' else 6,100,step):
     if scene=='urban':
      box(side*x,y,z/2,.11,.11,z,steel)

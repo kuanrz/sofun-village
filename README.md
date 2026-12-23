@@ -2,6 +2,14 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.11.0 · KUA-118
+
+With Auto display, F5 opens a preview or applies edits. F11 takes a preview fullscreen or starts fullscreen directly, including on one display. The external grid check still applies. Auto fill crops the scenery around the vanishing point when the measured field of view extends outside the render. Select **Eye aligned** in Advanced > Scene to retain optical alignment with the background and accept borders. Neither mode changes calibrated figures or the grid.
+
+All eleven scenes have new morning, day and night renders. Changes include bank contours, indoor services, shopfronts, paving, timber, foliage, water and architectural lighting. Cycles renders these offline. The app caches one scene variant. At 3840 × 2160 a 16:9 render can decode at 3840 pixels wide with 192 MiB available under the new estimate. Low memory and allocation failures can reduce detail. The fullscreen output follows the Windows display mode. Crops beyond the 5376 × 3024 source cannot recover extra detail.
+
+Run build.ps1 -Test and verify_camera.py locally. Recheck scale, projected focus, Windows Extend routing and weather performance on the deployment hardware. The models are visual approximations.
+
 ## v0.10.0 · KUA-117
 
 Open **Scenes**, select Morning, Day or Night and choose a tile. Each of the eleven modeled environments has three 5376 × 3024 renders. Changing time in the same environment keeps weather settings. Changing environments clears weather. Apply to the output with F5.

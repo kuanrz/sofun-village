@@ -245,7 +245,7 @@ public partial class Desk {
         fogText=UI.Text(p,"",188,235,152,23,14,true);
         fog=WeatherSlider(p,"Fog");
         cameraLabel=UI.Text(p,"Scene framing",20,294,152,36,14,true);
-        framing=UI.Pick(p,"Scene framing",new[]{"Auto","Wide","Close"},176,294,164);
+        framing=UI.Pick(p,"Scene framing",new[]{"Auto fill","Wide","Close","Eye aligned"},176,294,164);
         framing.SelectedIndexChanged+=delegate{RefreshDraft();};
         ecoHint=UI.Text(p,"Eco limits rain and keeps fog still. Choose Still on slower laptops.",20,288,320,46);
         UI.Action(p,"Choose figures  ›",20,354,154,36,delegate{Go(3);});
@@ -368,7 +368,7 @@ public partial class Desk {
         cameraLabel.Top=framing.Top=(effects!=0?294:250)+offset;
         ecoHint.Top=296+offset;
         ecoHint.Visible=adaptive?effects==0:weather.Enabled;
-        ecoHint.Text=photo?"Scenery only. Select Outdoor, Urban or Indoor for figure layouts.":adaptive?(framing.SelectedIndex==0?"Auto uses your eye position. Dark borders mark the limits of the rendered view.":"Framing changes the background only. Figure scale stays calibrated."):"Eco limits rain and keeps fog still. Choose Still on slower laptops.";
+        ecoHint.Text=photo?"Scenery only. Select Outdoor, Urban or Indoor for figure layouts.":adaptive?(framing.SelectedIndex==0?"Auto fills the screen. Fill crop enlarges only the scenery.":framing.SelectedIndex==3?"Exact camera framing may leave borders. Use Auto fill for fullscreen.":"Framing changes the background only. Figure scale stays calibrated."):"Eco limits rain and keeps fog still. Choose Still on slower laptops.";
         UpdateLaneVisibility();
         if(frame!=null && adaptive){
             bool automatic=spacingMode.SelectedIndex==0 && anchorMode.SelectedIndex==0;

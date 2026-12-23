@@ -55,7 +55,7 @@ public partial class Desk {
         new Rectangle(190,19,250,590),new Rectangle(721,54,432,524),
         new Rectangle(95,682,431,522),new Rectangle(705,675,446,534)
     };
-    static Bitmap SheetFigure(int i){
+    internal static Bitmap SheetFigure(int i){
         if(sheet[i]!=null)return sheet[i];
         if(i==4){
             var single=SheetFigure(0);

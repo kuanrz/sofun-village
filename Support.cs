@@ -148,11 +148,11 @@ public partial class Desk {
         tick.Tick+=delegate{statusLabel.Text=updateState;};tick.Start();f.Disposed+=delegate{tick.Dispose();};
         UI.Action(f,"Check now",22,424,120,36,CheckVersion);
         UI.Action(f,"Releases",152,424,114,36,delegate{BrowseRelease("latest");});
-        UI.Action(f,"Get v0.9 ZIP",276,424,126,36,delegate{BrowseRelease("tag/v0.9.0");});
+        UI.Action(f,"Get v0.10 ZIP",276,424,126,36,delegate{BrowseRelease("tag/v0.10.0");});
         Button rollback=null;
         rollback=UI.Action(f,"Roll back…",412,424,138,36,delegate{Rollback(f,rollback);});
         rollback.Enabled=live==null;
-        UI.Text(f,"Rollback verifies the original v0.9 ZIP and extracts it to a new folder. Keep both folders. Only open one version at a time.",22,471,395,76,13);
+        UI.Text(f,"Rollback verifies the original v0.10 ZIP and extracts it to a new folder. Keep both folders. Only open one version at a time.",22,471,395,76,13);
         f.CancelButton=UI.Action(f,"Close",435,493,115,39,delegate{f.Close();});
         return f;
     }

@@ -54,7 +54,7 @@ static class Checks {
         SheetSnap(d.SupportSheet(),"tools");
         SheetSnap(d.TourSheet(),"tour");
         Check(!d.Report().Contains(temp) && d.Report().Contains("Main display"),"offline diagnostics");
-        Check(Releases.Compare("v0.10.1").Contains("available") && Releases.Compare("v0.10.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
+        Check(Releases.Compare("v0.11.1").Contains("available") && Releases.Compare("v0.11.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
         var live=d.live;
         d.volume=24;d.drifting=true;d.SavePreset("Rain room");
         Check(d.Star("Rain room"),"favourite enabled");
@@ -158,6 +158,9 @@ static class Checks {
                 }
                 timer.Stop();
                 Check(view.Builds==builds && view.Frame.Moving,"weather cache reuse "+mode);
+                view.Preview=!view.Preview;
+                view.DrawToBitmap(frame,view.ClientRectangle);
+                Check(view.Builds==builds+1,"rebuild weather on fullscreen switch "+mode);
                 File.AppendAllText("build/cost.txt",(mode==0?"Eco":"Full")+" 1080p mixed weather ms/frame "+(timer.Elapsed.TotalMilliseconds/15).ToString("0.00")+Environment.NewLine);
             }
         }
@@ -254,6 +257,29 @@ static class Checks {
                     }
                 }
             }
+            foreach(int scene in new[]{9,8,10,17,18,19,20,21,22,23,24}){
+                var room=Room.Parse(new[]{"4","2.25","2.94","100","0","0","455","1145","0","0"},scene,6);
+                room.Arrange(new[]{"4","0","1","0.45","0","0","0"});
+                room.Artwork=Desk.SheetFigure(0);
+                room.Framing=3;
+                if(scene==9)Check(AdaptiveScene.Frame(room,3840,2160).Width<3000,"original inset reproduced");
+                var before=room.Bounds(3840,2160);
+                room.Framing=0;
+                Check(before==room.Bounds(3840,2160),"fill preserves scale");
+                using(var bmp=new Bitmap(3840,2160))
+                using(var g=Graphics.FromImage(bmp)){
+                    Projection.Paint(g,bmp.Size,room,false,0,1);
+                    Check(Photography.LoadedWidth>=3840,"UHD decode "+scene);
+                    foreach(int x in new[]{1,3838})foreach(int y in new[]{1,2158})
+                        Check(bmp.GetPixel(x,y).ToArgb()!=Projection.Ink.ToArgb(),"UHD edge "+scene);
+                    if(scene==9)bmp.Save("build/fullscreen.png",ImageFormat.Png);
+                }
+                foreach(int mode in new[]{0,1,2})foreach(double height in new[]{2.25,3.0,1.8}){
+                    room.Framing=mode;room.Height=height;room.X=.1;room.Y=-.06;
+                    var crop=AdaptiveScene.Frame(room,3840,2160);
+                    Check(crop.Left<=.01 && crop.Top<=.01 && crop.Right>=3839.99 && crop.Bottom>=2159.99,"off-axis cover "+scene);
+                }
+            }
             var cameraRows=new List<string>();
             foreach(int scene in new[]{8,9,10,17,18,19,20,21,22,23,24}){
                 foreach(int distance in new[]{25,100,200,300}){
@@ -313,7 +339,16 @@ static class Checks {
                 easy.countBox.Text="3";easy.ResetScene();
                 Check(easy.draft.Frame.Count==1 && Close(snapshot.Width,easy.draft.Frame.Width),"reset preserves calibration");
                 easy.ConfirmGrid();easy.Save();
-                easy.StartQuick();easy.ResetRoutes();
+                if(Screen.AllScreens.Length<=2){
+                    easy.StartQuick(false);
+                    Check(easy.outputs.Single().Surface.Preview,"F5 preview");
+                    easy.QuickFullscreen();
+                    Check(!easy.outputs.Single().Surface.Preview && easy.outputs[0].Bounds==easy.AutoDisplay(),"F11 from preview");
+                    easy.QuickFullscreen();Check(easy.live==null,"F11 return");
+                }
+                easy.StartQuick();
+                if(Screen.AllScreens.Length<=2)Check(!easy.outputs.Single().Surface.Preview && easy.outputs[0].Surface.ClientSize==easy.AutoDisplay().Size,"Quick fullscreen");
+                easy.ResetRoutes();
                 Check(easy.Simple && easy.live==null && !easy.RoomChecked,"HDMI reset");
                 foreach(int pattern in new[]{9,10,8,17,18,19,20,21,22,23,24})foreach(int distance in new[]{25,100,200,300})foreach(int figures in new[]{1,3,8}){
                     easy.mode.SelectedIndex=pattern;easy.values[3].Text=distance.ToString();easy.countBox.Text=figures.ToString();
@@ -351,6 +386,8 @@ static class Checks {
                 var rightmost=d.draft.Frame.Bounds(1366,768,5);
                 d.framing.SelectedIndex=2;
                 Check(d.draft.Frame.Bounds(1366,768,5)==rightmost,"camera preserves calibrated bounds");
+                d.framing.SelectedIndex=3;d.SavePreset("Optical");d.framing.SelectedIndex=0;d.LoadPreset("Optical");
+                Check(d.draft.Frame.Framing==3,"eye aligned preset");d.framing.SelectedIndex=2;
                 d.SavePreset("Camera");d.framing.SelectedIndex=1;d.LoadPreset("Camera");
                 Check(d.draft.Frame.Framing==2 && d.draft.Frame.Count==6,"recall camera");
                 d.Save();
@@ -621,7 +658,11 @@ static class Checks {
                 var sourceSize=new Size(8064,6048);
                 Check(Photography.Tier(sourceSize,900,500,4096)==1024 && Photography.Tier(sourceSize,1920,1080,4096)==2048,"preview tiers");
                 Check(Photography.Tier(sourceSize,3840,2160,4096)==4096 && Photography.Tier(sourceSize,7680,4320,4096)==8064,"native tiers");
-                Check(Photography.Tier(sourceSize,7680,4320,256)==1024 && Photography.Tier(sourceSize,7680,4320,850)==2048,"memory tiers");
+                Check(Photography.Tier(sourceSize,7680,4320,256)==4096 && Photography.Tier(sourceSize,7680,4320,850)==8064,"memory tiers");
+                var sceneSize=new Size(5376,3024);
+                foreach(ulong free in new ulong[]{192,200,256,512,1023,2048})
+                    Check(Photography.Tier(sceneSize,3840,2160,free)>=3840,"UHD budget "+free);
+                Check(Photography.Tier(sceneSize,3840,2160,128)==2048 && Photography.Tier(sceneSize,3840,2160,100)==1024,"low memory");
                 d.mode.SelectedIndex=15;d.fixture.SelectedIndex=2;d.values[6].Text="480";d.values[7].Text="600";
                 d.values[3].Text="20";d.showObject.Checked=true;
                 d.Save();d.fixture.SelectedIndex=1;d.LoadRoom();

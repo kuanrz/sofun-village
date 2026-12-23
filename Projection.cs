@@ -178,7 +178,9 @@ public partial class Canvas : Panel {
         set{if(frame!=value){ReleaseStill();frame=value;}}
     }
     public int Index,Count=1;
-    public bool Preview=true,Diagram;
+    bool preview=true;
+    public bool Diagram;
+    public bool Preview {get{return preview;}set{if(preview!=value){ReleaseStill();preview=value;Invalidate();}}}
     public Canvas(){ DoubleBuffered=true; ResizeRedraw=true; BackColor=Color.Black; }
     protected override void Dispose(bool disposing){if(disposing)ReleaseStill();base.Dispose(disposing);}
     protected override void OnPaint(PaintEventArgs e){

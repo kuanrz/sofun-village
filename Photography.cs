@@ -70,6 +70,7 @@ static class Photography {
 
     internal static int LoadedWidth {get{return cached==null?0:cached.Width;}}
     static int scene=-1,cachedPeriod=-1;
+    static long retryDecodeAfter;
     [StructLayout(LayoutKind.Sequential)]
     class Memory {public uint length=64,load; public ulong total,available,page,freePage,virtualSize,freeVirtual,extended;}
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In,Out]Memory info);
@@ -78,7 +79,11 @@ static class Photography {
     }
     internal static int Tier(Size source,int w,int h,ulong free){
         double required=Math.Max(w,(double)h*source.Width/source.Height);
-        int cap=free<512?1024:free<1024?2048:free<2048?4096:source.Width;
+        // A 4096 x 2304 BGRA buffer is 36 MiB. Reserve room for WIC,
+        // the destination and the compositor even on shared-memory machines.
+        double budget=Math.Max(0,(double)free-96)*1048576;
+        Func<int,bool> fits=px=>12.0*px*px*source.Height/source.Width<=budget;
+        int cap=fits(source.Width)?source.Width:fits(4096)?4096:fits(3840)?3840:fits(2048)?2048:1024;
         int wanted=required<=1024?1024:required<=2048?2048:required<=4096?4096:source.Width;
         return Math.Min(source.Width,Math.Min(cap,wanted));
     }
@@ -98,19 +103,34 @@ static class Photography {
             return bmp;
     }
     static int Index(int pattern){return pattern>=17?pattern-11:pattern>=14?pattern-14:pattern-5;}
-    public static string Description(int pattern,int w,int h){
-        var s=sizes[Index(pattern)];int tier=Tier(s,w,h,FreeMB());
-        return s.Width+" px source"+(tier<Math.Max(w,h*(double)s.Width/s.Height)?" · upscaled":"");
+    static Size Required(Room r,int w,int h){
+        if(!AdaptiveScene.Supports(r.Pattern))return new Size(w,h);
+        var rect=AdaptiveScene.Frame(r,w,h);
+        return new Size((int)Math.Ceiling(rect.Width),(int)Math.Ceiling(rect.Height));
+    }
+    static long EnvironmentTicks(){return System.Diagnostics.Stopwatch.GetTimestamp();}
+    public static string Description(Room r,int w,int h){
+        int n=Index(r.Pattern);
+        var size=sizes[n];var need=Required(r,w,h);
+        int tier=Tier(size,need.Width,need.Height,FreeMB());
+        if(scene==n && cachedPeriod==(AdaptiveScene.Supports(r.Pattern)?r.Light:0) && cached!=null && (cached.Width>tier || EnvironmentTicks()<retryDecodeAfter))tier=cached.Width;
+        return tier+" px decode"+(tier+.5<Math.Max(need.Width,need.Height*(double)size.Width/size.Height)?" · upscaled":"");
     }
     public static void Draw(Graphics g,Room r,int w,int h){
         int n=Index(r.Pattern);
-        float zoom=AdaptiveScene.Supports(r.Pattern)?AdaptiveScene.Zoom(r):1;
-        int width=Tier(sizes[n],(int)Math.Ceiling(w*zoom),(int)Math.Ceiling(h*zoom),FreeMB());
+        var need=Required(r,w,h);
+        int width=Tier(sizes[n],need.Width,need.Height,FreeMB());
         int period=AdaptiveScene.Supports(r.Pattern)?r.Light:0;
-        if(scene!=n || cachedPeriod!=period || cached==null || cached.Width<width || (cached.Width>width && FreeMB()<512)){
+        if(scene!=n || cachedPeriod!=period || cached==null || (cached.Width<width && EnvironmentTicks()>=retryDecodeAfter)){
             if(cached!=null){cached.Dispose();cached=null;}
             try{cached=Load(n,width,period);}
-            catch(OutOfMemoryException){cached=Decode(Resource(n,period),1024);}
+            catch(OutOfMemoryException){
+                // Try the next smaller decode before a last-resort thumbnail.
+                try{cached=Load(n,width>4096?4096:width>2048?2048:1024,period);}
+                catch(OutOfMemoryException){cached=Decode(Resource(n,period),1024);}
+            }
+            // Keep a successful fallback during redraws instead of retrying every frame.
+            retryDecodeAfter=cached.Width<width?EnvironmentTicks()+30L*System.Diagnostics.Stopwatch.Frequency:0;
             scene=n;cachedPeriod=period;enhanced=false;
         }
         if(!enhanced && w>cached.Width && cached.Width<=1800 && FreeMB()>384){
@@ -134,9 +154,9 @@ static class AdaptiveScene {
         // The focal length follows the physical viewing distance, independently of object depth.
         return (float)Math.Min(8,RequiredZoom(r));
     }
-    internal static RectangleF Frame(Room r,int w,int h){
+    internal static RectangleF OpticalFrame(Room r,int w,int h){
         double sw,sh;
-        if(r.Framing==0){
+        if(r.Framing==0 || r.Framing==3){
             // Convert each physical axis separately for non-square projector pixels.
             double f=Math.Min(36*r.Eye/r.Camera.Lens,8*Math.Max(r.Width,r.Height*16/9));
             sw=w*f/r.Width;sh=h*f*9/(16*r.Height);
@@ -146,10 +166,25 @@ static class AdaptiveScene {
         return new RectangleF((float)(w*(.5+r.X/r.Width)-sw*.5),
             (float)(h*(.5-r.Y/r.Height)-sh*r.Camera.Horizon),(float)sw,(float)sh);
     }
+    internal static RectangleF Frame(Room r,int w,int h){
+        var rect=OpticalFrame(r,w,h);
+        if(r.Framing==3)return rect;
+        // Enlarge the background around its vanishing point just enough to
+        // cover all four edges. Room.Bounds and the grid never scale with it.
+        double horizon=r.Camera.Horizon;
+        double x=w*(.5+r.X/r.Width),y=h*(.5-r.Y/r.Height);
+        double coverX=2*Math.Max(x,w-x)/rect.Width;
+        double coverY=Math.Max(y/horizon,(h-y)/(1-horizon))/rect.Height;
+        double scale=Math.Max(1,Math.Max(coverX,coverY));
+        if(scale<=1)return rect;
+        double sw=rect.Width*scale,sh=rect.Height*scale;
+        return new RectangleF((float)(x-sw*.5),(float)(y-sh*horizon),(float)sw,(float)sh);
+    }
     internal static string Status(Room r){
-        if(r.Framing!=0)return "Manual crop";
-        if(r.SpacingFitted)return "Spacing fitted";
+        if(r.Framing==1 || r.Framing==2)return "Manual crop";
         var rect=Frame(r,1920,1080);
+        if(rect.Width>OpticalFrame(r,1920,1080).Width+.01)return r.SpacingFitted?"Fill · spacing fitted":"Fill crop";
+        if(r.SpacingFitted)return "Spacing fitted";
         if(Math.Abs(RequiredZoom(r)-Zoom(r))>.001 || r.Range>300 || r.GroundLine>=.995)return "Approx. perspective";
         if(rect.Left>.5 || rect.Top>.5 || rect.Right<1919.5 || rect.Bottom<1079.5)return "Limited coverage";
         return "Eye aligned";
@@ -180,7 +215,7 @@ static class AdaptiveScene {
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             // Project the shadow edge away from the sun, using the direction in daylight.py.
             // Only the open, unobstructed range has a known sun path across the entire row.
-            if(r.Pattern==9 && r.Framing==0 && r.Light!=2 && Photography.Relit(r)){
+            if(r.Pattern==9 && (r.Framing==0 || r.Framing==3) && r.Light!=2 && Photography.Relit(r)){
                 bool early=r.Light==1;
                 double height=r.ObjectH*.001;
                 double ratio=r.Range/(r.Range+height*(early?.74/.25:.49/.94));

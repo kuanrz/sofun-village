@@ -93,7 +93,7 @@ public partial class Desk : Form {
     void Shortcut(object sender,KeyEventArgs e){
         if(e.KeyCode==Keys.F1)Tools();
         else if(Simple && (e.KeyCode==Keys.F11 || e.KeyCode==Keys.F5)){
-            if(e.KeyCode==Keys.F11 && live!=null)Stop();else StartQuick();
+            if(e.KeyCode==Keys.F11)QuickFullscreen();else StartQuick(false);
         }
         else if(Simple && e.KeyCode==Keys.Escape)Stop();
         else if(e.KeyCode==Keys.F5)Present();
@@ -156,7 +156,7 @@ public partial class Desk : Form {
                 r.Pattern==3?"Check the left and right edges of each output.":
                 Room.PhotoOnly(r.Pattern)?"Scenery only    /    Select a range below to show figures.":
                 !r.Visible?"Figures hidden. Enable them in Figures.":
-                String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Pattern>=8 && r.Pattern!=11?Photography.Description(r.Pattern,size.Width*Math.Max(1,targets.Length),size.Height):r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
+                String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Pattern>=8 && r.Pattern!=11?Photography.Description(r,size.Width*Math.Max(1,targets.Length),size.Height):r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
             draft.Frame=r;draft.Invalidate();State();Remember();return r;
         }catch(FormatException ex){Error(ex.Message);draft.Frame=null;draft.Invalidate();State();return null;}
     }

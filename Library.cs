@@ -20,7 +20,7 @@ public partial class Desk {
         foreach(int i in new[]{22,23,25,27,28,29,30}){
             int n=int.Parse(a[i]);
             if(a[i]!=n.ToString())throw new FormatException();
-            if(n<0 || n>(i==23?3:i==25 || i>=29?100:2))throw new FormatException();
+            if(n<0 || n>(i==23 || i==28?3:i==25 || i>=29?100:2))throw new FormatException();
         }
         if(a.Any(x=>x.Length>1200 || x.Any(c=>c=='\0')))throw new FormatException();
         ProfileFrame(a);

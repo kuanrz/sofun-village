@@ -4,10 +4,10 @@ Simulated Projection Environment for Calibrated Tactical Range Exercises
 Extract all files and open SPECTRE.exe. No installation or internet connection required.
 
 QUICK START
-Open Scenes and choose Morning, Day or Night to compare all eleven rendered views. Choose a tile to preview it. Press F5 to apply changes to an open output. Changing only the time keeps the weather settings. Thumbnails show the bundled artwork. F1 opens Tools for the walkthrough, diagnostics, setup recovery and updates. Automatic update checks are optional and require GitHub CLI signed in with private repository access. Rollback verifies the original v0.9.0 ZIP and extracts it to a new folder. Open the older version manually.
+Open Scenes and choose Morning, Day or Night to compare all eleven rendered views. Choose a tile to preview it. Press F5 to apply changes to an open output. Changing only the time keeps the weather settings. Thumbnails show the bundled artwork. F1 opens Tools for the walkthrough, diagnostics, setup recovery and updates. Automatic update checks are optional and require GitHub CLI signed in with private repository access. Rollback verifies the original v0.10.0 ZIP and extracts it to a new folder. Open the older version manually.
 1. Press Win + P and choose Extend. In Windows Display settings choose the projector's native resolution. Keep controls on the main display. If the controls are on the projector, Check grid and external fullscreen move them back automatically.
 2. Choose Set up. Use Advanced > Calibrate to repeat the measurement. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Enter the measured width and height of the square. Both must be within 2%. Verify edges, stripes and any seams. Try grid rehearses this on one laptop without confirming a projector. Repeat after moving the projector.
-3. Choose a scene, distance and figure count. Start with F11. F5 applies changes, F8 blanks or restores, Esc stops. Without an extended display you can preview on the laptop. Use Advanced for manual controls or multiple projectors.
+3. Choose a scene, distance and figure count. Start with F11. F5 applies changes, F8 blanks or restores, Esc stops. On a single screen F11 fills the laptop. With Auto display, F5 opens a windowed preview and F11 takes it fullscreen. Use Advanced for manual controls or multiple projectors.
 4. Room file transfers width, height and viewing distance only. Reset scene keeps measurements. Recheck the grid after importing or reconnecting.
 
 SAVED SETUPS AND EFFECTS
@@ -24,7 +24,7 @@ ADVANCED
 
 Outdoor Auto places figures continuously by distance. The three overhead boards mark 100, 200 and 300 m. Lane numbers appear at those exact distances when space permits. Manual gaps and heights override automatic placement. The four Singapore location photos are scenery only. Select a range or your local photo to show figures.
 
-Auto keeps the viewpoint steady when distance or count changes. It uses the viewing distance and screen width and eye offsets. Limited coverage leaves dark margins. Spacing fitted means the row was compressed to stay on screen. The extended environments simulate depth and are not surveyed facilities. Wide and Close change the background while preserving figure size and placement. Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
+Auto fill keeps the viewpoint steady when distance or count changes. If the image would leave borders, it enlarges only the backdrop around the vanishing point. For exact optical alignment select Eye aligned under Advanced > Scene. This can leave margins. Both modes preserve figure size and grid calibration. Spacing fitted means the row was compressed to stay on screen. The extended environments simulate depth and are not surveyed facilities. Wide and Close change the background while preserving figure size and placement. Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
 
 FIGURES AND ARTWORK
 The square and rectangle are test patterns. Existing profiles retain their saved dimensions.

@@ -124,7 +124,7 @@ public partial class Desk {
                 bool v8=v9 || (a.Length==30 && a[0]=="SV8");
                 bool v7=v8 || (a.Length==29 && a[0]=="SV7");
                 int camera=v7?int.Parse(a[28]):0;
-                if(camera<0 || camera>2)continue;
+                if(camera<0 || camera>3)continue;
                 bool v6=v7 || (a.Length==28 && a[0]=="SV6");
                 int animationMode=v6?int.Parse(a[27]):0;
                 if(animationMode<0 || animationMode>2)continue;
