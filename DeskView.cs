@@ -55,9 +55,16 @@ static class UI {
 public partial class Desk {
     Panel left,right,bottom,head;
     Panel[] pages=new Panel[4];
-    Button[] tabs=new Button[4],photos=new Button[4],distances=new Button[4],counts=new Button[6];
+    Button[] tabs=new Button[4],photos=new Button[11],distances=new Button[4],counts=new Button[6];
     readonly int[] ranges={25,100,200,300};
-    int[] numbers={1,2,3,4,6,8},views={9,10,8,17};
+    int[] numbers={1,2,3,4,6,8},views={9,10,8,17,18,19,20,21,22,23,24};
+    Button previousScenes,nextScenes;
+    int scenePage,lastScene=-1;
+    void ShowCards(int page){
+        int pagesCount=(photos.Length+3)/4;
+        scenePage=(page+pagesCount)%pagesCount;
+        for(int i=0;i<photos.Length;i++)photos[i].Visible=i/4==scenePage;
+    }
     Label laneHeading,laneValue;
     Label draftState,notice,title,help,layoutHint,sceneHint,activeOutput;
     Button blank,show,full,calibrate,saveRoom,loadRoom,import,resetSize;
@@ -109,13 +116,15 @@ public partial class Desk {
         draftState=UI.Text(left,"",265,6,230,40,14,true);draftState.TextAlign=ContentAlignment.MiddleRight;
         UI.Add(left,draft,22,50,460,260);
         info=UI.Text(left,"",22,312,460,48);
-        string[] names={"Outdoor range","Urban blocks","Indoor hall","Bay Atrium"};
-        string[] files={"outdoor","urban","indoor","atrium"};
+        previousScenes=UI.Action(left,"‹",0,0,30,60,delegate{ShowCards(scenePage-1);});
+        nextScenes=UI.Action(left,"›",0,0,30,60,delegate{ShowCards(scenePage+1);});
+        previousScenes.AccessibleName="Previous scenes";nextScenes.AccessibleName="Next scenes";
+        string[] files={"outdoor","urban","indoor","atrium","rainforest","waterfront","heritage","garden","courtyard","civic","coastal"};
         for(int i=0;i<photos.Length;i++){
             int j=i;
-            var b=photos[i]=UI.Action(left,names[i],0,0,110,88,delegate{ApplyScene(j);});
+            var b=photos[i]=UI.Action(left,Scenes[i],0,0,110,88,delegate{ApplyScene(j);});
             b.TextAlign=ContentAlignment.BottomCenter;b.Font=UI.Type(13,true);
-            b.AccessibleName=names[i]+" scene";
+            b.AccessibleName=Scenes[i]+" scene";
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(files[i]+".thumb"))
             using(var img=Image.FromStream(stream))b.Tag=new Bitmap(img);
             b.Paint+=delegate(object sender,PaintEventArgs e){
@@ -128,6 +137,7 @@ public partial class Desk {
             };
             b.Disposed+=delegate{((Bitmap)b.Tag).Dispose();};
         }
+        ShowCards(0);
         right=UI.Add(body,new Panel{BackColor=UI.PanelColor},520,65,368,490);
         for(int i=0;i<4;i++){
             int idx=i;int col=new[]{0,2,3,1}[i];
@@ -168,11 +178,12 @@ public partial class Desk {
         int th=Math.Min(108,Math.Max(78,ph/5));
         int previewH=ph-th-124;
         draft.SetBounds(22,50,l-44,previewH);
+        previousScenes.SetBounds(16,ph-th-15,30,th);nextScenes.SetBounds(l-46,ph-th-15,30,th);
         info.SetBounds(22,draft.Bottom+1,l-44,54);
         for(int i=0;i<photos.Length;i++){
-            var card=photos[i];
-            card.SetBounds(22+(l-36)*i/photos.Length,ph-th-15,(l-36)*(i+1)/photos.Length-(l-36)*i/photos.Length-8,th);
-            card.Text=card.Width<120?new[]{"Outdoor","Urban","Indoor","Atrium"}[i]:Room.Names[views[i]];
+            var card=photos[i];int col=i%4;
+            card.SetBounds(52+(l-98)*col/4,ph-th-15,(l-98)*(col+1)/4-(l-98)*col/4-6,th);
+            card.Text=card.Width<180?new[]{"Outdoor","Urban","Indoor","Atrium","Forest","Bay walk","Arcade","Garden","Court","Civic","Coast"}[i]:Room.Names[views[i]];
         }
     }
     void ScenePage(){
@@ -302,12 +313,13 @@ public partial class Desk {
         if(photo)title.Text+="    /    Photo";
         showObject.Enabled=!hidden;light.Enabled=mode.SelectedIndex>=4;
         if(hidden)readout.Text="Select a range to preview your layout.";
+        if(lastScene!=mode.SelectedIndex){lastScene=mode.SelectedIndex;ShowCards(Math.Max(0,Array.IndexOf(views,lastScene))/4);}
         for(int i=0;i<photos.Length;i++){UI.Select(photos[i],views[i]==mode.SelectedIndex);photos[i].Invalidate();}
         for(int i=0;i<ranges.Length;i++)UI.Select(distances[i],values[3].Text==ranges[i].ToString());
         UI.Group(values[9]).Visible=false;
         if(mode.SelectedIndex==16)light.Enabled=false;
         light.Text=mode.SelectedIndex==16?"Night":light.Items[light.SelectedIndex];
-        weather.Enabled=mode.SelectedIndex>=4 && mode.SelectedIndex!=8 && mode.SelectedIndex!=17;
+        weather.Enabled=mode.SelectedIndex>=4 && !AdaptiveScene.Covered(mode.SelectedIndex);
         weather.Text=weather.Enabled?weather.Items[weather.SelectedIndex]:"Off";
         intensity.Visible=intensityText.Visible=weather.Enabled && weather.SelectedIndex!=0;
         intensityText.Text="Intensity   "+intensity.Value+"%";

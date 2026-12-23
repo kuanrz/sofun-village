@@ -111,6 +111,9 @@ public partial class Desk {
             UI.Select(quickCounts[i],countBox.Text==numbers[i].ToString());
         }
         summary.Text=editable && frame!=null?Photography.Description(frame.Pattern,(int)Math.Ceiling(target.Width*AdaptiveScene.Zoom(frame)),(int)Math.Ceiling(target.Height*AdaptiveScene.Zoom(frame))):!editable?"Use Reset scene for a standard figure layout.":"Reset keeps room measurements and saved presets.";
+        if(editable && frame!=null && (frame.Framing!=0 || frame.Range>300 ||
+            Math.Abs(AdaptiveScene.RequiredZoom(frame)-AdaptiveScene.Zoom(frame))>.001))
+            summary.Text+=" · Approx. perspective";
         quickDetail.Width=quickStatus.Width=body.Width-(live==null?240:474);
         quickStatus.Text=live==null?"Preview only":dark?"Screen blanked":published!=Fingerprint()?"Changes pending":outputs[0].Surface.Preview?"Laptop preview":"Showing on screen";
         quickStatus.ForeColor=live!=null && !dark?UI.Green:UI.Ink;

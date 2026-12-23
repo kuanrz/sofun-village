@@ -81,8 +81,8 @@ public partial class Desk {
             form.ActiveControl=input;input.SelectAll();form.ShowDialog(this);
         }
     }
-    internal static readonly string[] Scenes={"Outdoor range","Urban blocks","Indoor hall","Bay Atrium","Toa Payoh","Bukit Timah","Bishan Park at night"};
-    static readonly int[] SceneViews={9,10,8,17,14,15,16};
+    internal static readonly string[] Scenes={"Outdoor range","Urban blocks","Indoor hall","Bay Atrium","Rainforest Atrium","Waterfront Promenade","Heritage Arcade","Garden Conservatory","Tropical Courtyard","Civic Plaza","Coastal Pavilion","Toa Payoh","Bukit Timah","Bishan Park at night"};
+    static readonly int[] SceneViews={9,10,8,17,18,19,20,21,22,23,24,14,15,16};
     internal void ApplyScene(int index){
         // Scenes change the backdrop only. Retain room, figure scale, range and layout.
         loading=true;

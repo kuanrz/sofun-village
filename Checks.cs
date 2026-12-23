@@ -84,10 +84,31 @@ static class Checks {
             Check(Close(size[0],2.2138)&&Close(size[1],1.24526),"inches");
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
-            foreach(var name in new[]{"indoor","urban","outdoor","atrium"}){
+            foreach(var name in new[]{"indoor","urban","outdoor","atrium","rainforest","waterfront","heritage","garden","courtyard","civic","coastal"}){
                 using(var stream=typeof(Room).Assembly.GetManifestResourceStream(name+"-uhd.jpg"))
                 using(var image=Image.FromStream(stream))
                     Check(image.Size==new Size(5376,3024),"native source "+name);
+            }
+            foreach(int scene in new[]{8,9,10,17,18,19,20,21,22,23,24}){
+                foreach(int distance in new[]{25,100,200,300}){
+                    var r=Room.Parse(new[]{"4","2.25","5",distance.ToString(),"0","0","455","1145","0","0"},scene,6);
+                    r.Arrange(new[]{"4","0","1","0.45","0","0","0"});
+                    var b=r.Bounds(3840,2160);
+                    double focal=3840*5.0/4;
+                    Check(Math.Abs(b.Height-1.145*focal/distance)<.001 &&
+                        Math.Abs(b.Bottom-(2160*r.Camera.Horizon+r.Camera.Elevation*focal/distance))<.001 &&
+                        Math.Abs(AdaptiveScene.Zoom(r)*r.Camera.Lens*3840/36-focal)<.001,
+                        "camera and ground projection "+scene+" at "+distance);
+                    if(scene==9 && distance==100)Check(Math.Abs(b.Left+b.Width/2-1632)<.001 &&
+                        Math.Abs(b.Bottom-1069.44)<.001,"100 m Blender reference");
+                    r.Weather=1;r.Intensity=50;
+                    Check(r.HasWeather==(scene==9 || scene==10 || scene==19 || scene==20 || scene==22 || scene==23),"weather exposure "+scene);
+                }
+            }
+            foreach(double height in new[]{2.25,3.0}){
+                var r=new Room{Width=4,Height=height,Eye=5,Pattern=8};
+                Check(Math.Abs(AdaptiveScene.Zoom(r)*r.Camera.Lens*Math.Max(r.Width,r.Height*16/9)/36-5)<.001,
+                    "lens cover for height "+height);
             }
             using(var easy=new Desk(true,temp+".guided")){
                 easy.ConfirmGrid();Check(easy.RoomChecked,"grid saved");
@@ -106,7 +127,7 @@ static class Checks {
                 easy.ConfirmGrid();easy.Save();
                 easy.StartQuick();easy.ResetRoutes();
                 Check(easy.Simple && easy.live==null && !easy.RoomChecked,"HDMI reset");
-                foreach(int pattern in new[]{8,10,17})foreach(int distance in new[]{25,100,200,300})foreach(int figures in new[]{1,3,8}){
+                foreach(int pattern in new[]{9,10,8,17,18,19,20,21,22,23,24})foreach(int distance in new[]{25,100,200,300})foreach(int figures in new[]{1,3,8}){
                     easy.mode.SelectedIndex=pattern;easy.values[3].Text=distance.ToString();easy.countBox.Text=figures.ToString();
                     var room=easy.draft.Frame;
                     Check(room!=null && room.Count==figures && Enumerable.Range(0,figures).All(i=>{
@@ -136,9 +157,9 @@ static class Checks {
                 float distant=AdaptiveScene.Zoom(originalRow);
                 d.values[3].Text="25";
                 float close=AdaptiveScene.Zoom(d.draft.Frame);
-                Check(close>distant,"auto backs away");
+                Check(close==distant && close==1,"fixed camera across distances");
                 d.countBox.Text="6";
-                Check(AdaptiveScene.Zoom(d.draft.Frame)<close,"auto widens for spread");
+                Check(AdaptiveScene.Zoom(d.draft.Frame)==close,"fixed camera across counts");
                 var rightmost=d.draft.Frame.Bounds(1366,768,5);
                 d.framing.SelectedIndex=2;
                 Check(d.draft.Frame.Bounds(1366,768,5)==rightmost,"camera preserves calibrated bounds");
@@ -176,11 +197,11 @@ static class Checks {
                 Check(Desk.FullBounds(primary,new[]{primary,external})==external,"extended display including negative origin");
                 d.Present();
                 var initial=d.live;
-                int[] scenes={9,10,8,17,14,15,16};
+                int[] scenes={9,10,8,17,18,19,20,21,22,23,24,14,15,16};
                 for(int i=0;i<Desk.Scenes.Length;i++){
                     d.ApplyScene(i);
                     var scene=d.draft.Frame;
-                    Check(scene.Visible==(i<4) && scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
+                    Check(scene.Visible==(i<11) && scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
                           scene.Range==initial.Range && scene.ObjectH==initial.ObjectH && d.live==initial,"private local scene "+i);
                 }
                 Check(d.draft.Frame.Light==2,"night preset");
@@ -336,14 +357,14 @@ static class Checks {
                 d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==d.AutoDisplay(),"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);
-                foreach(int view in new[]{0,1,2,3,7,8,9,10,17,14,15,16}){
+                foreach(int view in new[]{0,1,2,3,7,8,9,10,17,18,19,20,21,22,23,24,14,15,16}){
                     d.mode.SelectedIndex=view;d.Present();
                     Check(d.live.Pattern==view,"view "+view);
                     if(Room.PhotoOnly(view))Check(!d.live.Visible && !d.showObject.Enabled,"photo only "+view);
                     o.Surface.Size=new Size(800,450);Snap(o.Surface,"view"+view);
                 }
                 foreach(int retired in new[]{4,5,6,12,13})Check(Room.Names[retired].Length==0,"removed "+retired);
-                foreach(int sceneId in new[]{8,10}){
+                foreach(int sceneId in new[]{9,10,8,17,18,19,20,21,22,23,24}){
                     var simulated=Room.Parse(new[]{"4","2.25","5","25","0","0","450","1100","0","0"},sceneId,6);
                     var lanes=new[]{"3","0","1","0.45","0","0","0"};
                     var nearBox=simulated.Arrange(lanes).Bounds(800,450);

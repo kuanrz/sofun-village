@@ -2,6 +2,16 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.7 local preview · KUA-113
+
+Use the arrows under the preview to browse eleven scenes. The seven new settings use original geometry inspired by Singapore architecture and landscapes. The indoor hall takes visual cues from public MMRC photography. Its extended floor is fictional.
+
+Auto uses a level camera. Height above the horizon, horizontal separation and apparent size follow the same inverse-distance projection. For a centred 4 × 2.25 m image viewed from 5 m, a 3840 × 2160 frame has a focal length of 4800 pixels. In the outdoor reference, a 1.145 m board 100 m away is 54.96 pixels tall. Its base lies 75.84 pixels below the horizon. The 100, 200 and 300 m beams are in the Blender model. Lane labels appear only at the corresponding distance when they fit.
+
+Run render_uhd.py with 3840 reference100 to render the independent four-board comparison. For the eleven backgrounds use 5376 outdoor indoor urban atrium rainforest waterfront heritage garden courtyard civic coastal. Cache the Poly Haven Belfast Open Field environment as build/belfast_open_field.jpg. Material instructions follow below. Run build.ps1 -Test locally. Use Windows PowerShell in STA mode to run review-scenes.ps1 and save the 44 projected 4K frames and four desk views under build/preview7.
+
+The source frame limits zoom. Other room proportions, manual framing, custom images and placements may differ from the reference perspective. A projector grid check verifies physical image scale separately.
+
 ## v0.6 local preview · KUA-110
 
 Quick Start opens privately. Calibrate, verify the external grid, then start. Advanced retains the full editor. Import and export transfer only the three room measurements. Screen changes stop projection. Recheck after any physical move even when the display name and resolution stay the same.

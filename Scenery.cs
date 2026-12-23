@@ -48,7 +48,7 @@ static class Scenery {
     }
     public static void Lighting(Graphics g,Room r,int w,int h){
         if(r.Light==0)return;
-        bool indoor=r.Pattern==8 || r.Pattern==17;
+        bool indoor=AdaptiveScene.Covered(r.Pattern);
         Color a=r.Light==1?Color.FromArgb(indoor?62:103,255,202,125):Color.FromArgb(indoor?103:177,3,12,37);
         Color b=r.Light==1?Color.FromArgb(22,80,61,53):Color.FromArgb(indoor?145:201,1,8,21);
         using(var wash=new LinearGradientBrush(new Rectangle(0,0,w,h),a,b,40f))

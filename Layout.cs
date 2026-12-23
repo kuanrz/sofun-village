@@ -23,12 +23,31 @@ public partial class Room {
         return values;
     }
     internal bool SceneLanes {get{return AdaptiveScene.Supports(Pattern) && Fixture!=0 && Fixture!=3;}}
-    internal bool AutoRow {get{return Pattern==9 && SceneLanes;}}
-    // Keep distant lanes inside the hall or street while respecting physical overrides.
-    double Nearness {get{return Math.Min(1,25/Range);}}
+    internal bool AutoRow {get{return Pattern==9 && SceneLanes && Range==DepthRow*100;}}
+    // Level cameras in render_uhd.py and environments.py. Distances are metres.
+    internal sealed class CameraProfile {
+        internal readonly double Horizon,Elevation,Lens,HalfWidth;
+        internal CameraProfile(double horizon,double height,double lens,double halfWidth){
+            Horizon=horizon;Elevation=height;Lens=lens;HalfWidth=halfWidth;
+        }
+    }
+    static readonly CameraProfile[] cameras={
+        new CameraProfile(.493,1.45,32.15,8.4), new CameraProfile(.46,1.58,45,8),
+        new CameraProfile(.547,1.57,32.15,4.6), new CameraProfile(.589,1.64,32.15,5.8),
+        new CameraProfile(.60,1.58,32.15,5.0), new CameraProfile(.49,1.58,32.15,5.1),
+        new CameraProfile(.55,1.58,32.15,4.2), new CameraProfile(.54,1.58,32.15,5),
+        new CameraProfile(.59,1.58,32.15,5), new CameraProfile(.57,1.58,32.15,6.8),
+        new CameraProfile(.51,1.58,32.15,5)
+    };
+    internal CameraProfile Camera {get{return cameras[Pattern>=17?Pattern-14:Pattern-8];}}
     internal int DepthRow {get{return Range<150?1:Range<250?2:3;}}
-    internal float LaneSpan {get{return !AutoRow?(float)(Pattern!=10?.19+.58*Nearness:.044+.50*Nearness):DepthRow==1?.91f:DepthRow==2?.415f:.268f;}}
-    internal double GroundLine {get{return !AutoRow?(Pattern==17?.614+.155*Nearness:Pattern==8?.526+.168*Nearness:.572+.171*Nearness):DepthRow==1?.575+Math.Max(0,1-Range/100)*.075:DepthRow==2?.51:.48;}}
+    internal float LaneSpan {get{
+        double span=2*Camera.HalfWidth*Eye/(Width*Range);
+        return (float)Math.Min(.92,span);
+    }}
+    internal double GroundLine {get{
+        return Math.Min(.96,Camera.Horizon+Camera.Elevation*Eye/(Height*Range));
+    }}
     public Room Arrange(string[] input){
         int n,spacing,anchor;
         if(input.Length!=7 || !int.TryParse(input[0],out n) || n<1 || n>100)

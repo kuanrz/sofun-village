@@ -8,9 +8,9 @@ using System.Windows.Media.Imaging;
 
 // Windows Imaging Component decodes JPEGs at reduced resolution before allocating the display bitmap.
 static class Photography {
-    static readonly string[] names={"toa_payoh","bukit_timah","bishan","indoor","outdoor","urban","atrium"};
+    static readonly string[] names={"toa_payoh","bukit_timah","bishan","indoor","outdoor","urban","atrium","rainforest","waterfront","heritage","garden","courtyard","civic","coastal"};
     static readonly Size Uhd=new Size(5376,3024);
-    static readonly Size[] sizes={new Size(8064,6048),new Size(8064,6048),new Size(10192,4352),Uhd,Uhd,Uhd,Uhd};
+    static readonly Size[] sizes={new Size(8064,6048),new Size(8064,6048),new Size(10192,4352),Uhd,Uhd,Uhd,Uhd,Uhd,Uhd,Uhd,Uhd,Uhd,Uhd,Uhd};
     static Bitmap cached;
     static bool enhanced;
     static readonly string[] overrides=new string[names.Length];
@@ -93,7 +93,7 @@ static class Photography {
             finally{bmp.UnlockBits(bits);}
             return bmp;
     }
-    static int Index(int pattern){return pattern==17?6:pattern>=14?pattern-14:pattern-5;}
+    static int Index(int pattern){return pattern>=17?pattern-11:pattern>=14?pattern-14:pattern-5;}
     public static string Description(int pattern,int w,int h){
         var s=sizes[Index(pattern)];int tier=Tier(s,w,h,FreeMB());
         return s.Width+" px source"+(tier<Math.Max(w,h*(double)s.Width/s.Height)?" · upscaled":"");
@@ -118,45 +118,28 @@ static class Photography {
 
 // Background framing never changes the calibrated screen coordinates in Room.Bounds.
 static class AdaptiveScene {
-    internal static bool Supports(int pattern){return (pattern>=8 && pattern<=10) || pattern==17;}
+    internal static bool Supports(int p){return (p>=8 && p<=10) || (p>=17 && p<=24);}
+    internal static bool Covered(int p){return p==8 || p==17 || p==18 || p==21 || p==24;}
+    internal static double RequiredZoom(Room r){
+        return 36*r.Eye/Math.Max(r.Width,r.Height*16/9)/r.Camera.Lens;
+    }
     internal static float Zoom(Room r){
         if(r.Framing==1)return 1;
         if(r.Framing==2)return 1.38f;
-        var first=r.Bounds(1,1);
-        var last=r.Bounds(1,1,r.Count-1);
-        double spread=Math.Max(.5-first.Left,last.Right-.5)*2;
-        return 1+(float)((r.Pattern==9?.45:.12)/(1+Math.Pow(r.Range/45,1.6))*(1-.65*spread));
+        // Match the rendered camera where possible without exceeding native 4K.
+        return (float)Math.Max(1,Math.Min(1.4,RequiredZoom(r)));
     }
     public static void Draw(Graphics g,Bitmap photo,Room r,int w,int h){
-        // Locate the floor just behind the highest base. Keep the full viewport covered.
-        float floor=h, gap=w;
+        float gap=w;
         for(int i=0;i<r.Count;i++){
             var box=r.Bounds(w,h,i);
-            floor=Math.Min(floor,box.Bottom);
             if(i>0)gap=Math.Min(gap,box.Left-r.Bounds(w,h,i-1).Left);
         }
-        float horizon=Math.Max(.12f*h,Math.Min(.68f*h,floor-h*(.025f+Math.Min(.12f,(float)(2/r.Range)))));
-        if(r.AutoRow)horizon=Math.Max(.12f*h,Math.Min(.68f*h,floor-h*((float)r.GroundLine-.445f)));
         float scale=Math.Max(w/(float)photo.Width,h/(float)photo.Height)*Zoom(r);
-        // Source floor lines measured from the indoor, outdoor and urban plates.
-        float floorLine=.48f;
-        if(r.Pattern!=9){
-            // Scene-space clearance for the outermost support at the road kerb or hall wall.
-            float edge=0;
-            for(int i=0;i<r.Count;i++){
-                var box=r.Bounds(1,1,i);
-                edge=Math.Max(edge,Math.Abs(box.Left+box.Width/2-.5f)+box.Width*.93f);
-            }
-            floorLine=r.Pattern==17?.61f+.18f*Math.Max(0,edge-.07f):r.Pattern==8?.523f+.28f*Math.Max(0,edge-.105f):.57f+.60f*Math.Max(0,edge-.019f);
-            horizon=Math.Min(floorLine*h,Math.Max(.10f*h,floor-.006f*h));
-        }
-        float sh=Math.Max(photo.Height*scale,Math.Max(horizon/floorLine,(h-horizon)/(1-floorLine)));
-        float sw=sh*photo.Width/photo.Height;
-        float y=horizon-floorLine*sh;
-        if(r.Pattern!=9){
-            // Keep the original perspective stationary until the footprint requires a crop.
-            y=Math.Max(h-sh,Math.Min((h-sh)*.55f,floor-.006f*h-floorLine*sh));
-        }
+        float sh=photo.Height*scale,sw=photo.Width*scale;
+        var camera=r.Camera;
+        float y=(float)(camera.Horizon*(h-sh));
+        // Keep perspective fixed when count, height, distance or manual spacing changes.
         var state=g.Save();
         try{
             g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
@@ -168,8 +151,8 @@ static class AdaptiveScene {
             if(!r.Visible || r.Fixture==0 || r.Fixture==3)return;
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             int row=r.DepthRow;
-            float labelY=y+(row==1?.218f:row==2?.369f:.412f)*sh;
-            float fontSize=Math.Min(Math.Min((row==1?.056f:row==2?.025f:.016f)*sh,.068f*h),gap*.48f);
+            float labelY=y+(.46f-3.82f*45/(20.25f*100*row))*sh;
+            float fontSize=Math.Min(Math.Min(.0165f*sh/row,.068f*h),gap*.48f);
             using(var font=new Font("Arial",Math.Max(7,fontSize),FontStyle.Bold,GraphicsUnit.Pixel))
             using(var paint=new SolidBrush(Color.FromArgb(208,233,230,212)))
             using(var centre=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})
@@ -179,7 +162,7 @@ static class AdaptiveScene {
                 for(int i=0;i<r.Count;i++){
                     var b=r.Bounds(w,h,i);
                     float x=b.Left+b.Width/2;
-                    if(r.Pattern==9 && Math.Abs(x-w/2)+fontSize*.65f<sw*r.LaneSpan/2 && fontSize>=7 && labelY>fontSize/2 && labelY+fontSize/2<b.Top && x>fontSize*.65f && w-x>fontSize*.65f)
+                    if(r.Pattern==9 && r.Range==row*100 && Math.Abs(x-w/2)+fontSize*.65f<sw*.125f/row && fontSize>=7 && labelY>fontSize/2 && labelY+fontSize/2<b.Top && x>fontSize*.65f && w-x>fontSize*.65f)
                         g.DrawString((i+1).ToString(),font,paint,x,labelY,centre);
                     float width=Math.Min(Math.Min(gap*.85f,2*Math.Min(x,w-x)),b.Width*1.85f);
                     float depth=Math.Min(Math.Min(b.Height*.09f,width*.12f),h-b.Bottom);

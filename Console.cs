@@ -28,7 +28,7 @@ public class Choice : Button {
     protected override void OnClick(EventArgs args){
         var popup=new ContextMenuStrip{Font=Font,ShowCheckMargin=true,ShowImageMargin=false};
         var order=Enumerable.Range(0,Items.Count);
-        if(Items.Count==Room.Names.Length)order=new[]{9,10,8,17,14,15,16,7,11,0,1,2,3};
+        if(Items.Count==Room.Names.Length)order=new[]{9,10,8,17,18,19,20,21,22,23,24,14,15,16,7,11,0,1,2,3};
         if(Items.Count==Room.Fixtures.Length)order=new[]{6,7,8,9,10,1,2,4,5,3,0};
         foreach(int i in order){
             if((Items.Count==Room.Names.Length && (i==14 || i==11 || i==0)) ||

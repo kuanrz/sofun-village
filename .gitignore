@@ -3,6 +3,7 @@
 /private/
 /.godot/
 /build/
+/__pycache__/
 
 /SOFUN Village.exe
 /SPECTRE.exe

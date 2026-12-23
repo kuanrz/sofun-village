@@ -11,7 +11,7 @@ public partial class Room {
     public int Intensity=55;
     public int Motion;
     public bool Moving {get{return HasWeather && (Motion==1 || (Motion==0 && Weather!=2));}}
-    public bool HasWeather {get{return Pattern>=4 && Pattern!=8 && Pattern!=17 && Weather!=0 && Intensity>0;}}
+    public bool HasWeather {get{return Pattern>=4 && !AdaptiveScene.Covered(Pattern) && Weather!=0 && Intensity>0;}}
 }
 
 static class Atmosphere {
