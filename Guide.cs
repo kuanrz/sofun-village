@@ -75,11 +75,11 @@ public partial class Desk {
             Text="Calibrate room";StartPosition=FormStartPosition.CenterParent;
             AutoScaleMode=AutoScaleMode.None;Font=UI.Type(14);ForeColor=UI.Ink;
             FormBorderStyle=FormBorderStyle.FixedDialog;MinimizeBox=MaximizeBox=false;
-            ClientSize=new Size(508,493);BackColor=Color.White;
-            UI.Add(this,sheet,0,0,508,493);sheet.BackColor=Color.White;
+            ClientSize=new Size(508,493);BackColor=UI.PanelColor;
+            UI.Add(this,sheet,0,0,508,493);sheet.BackColor=UI.PanelColor;
             progress=UI.Text(sheet,"",26,16,178,26,14,true);progress.ForeColor=UI.Green;
             question=UI.Text(sheet,"",26,45,460,42,23,true);
-            for(int i=0;i<4;i++)groups[i]=UI.Add(sheet,new Panel{BackColor=Color.White},26,94,456,265);
+            for(int i=0;i<4;i++)groups[i]=UI.Add(sheet,new Panel{BackColor=UI.PanelColor},26,94,456,265);
             var p=groups[0];
             UI.Text(p,"Measure only the lit image. For a span, project the line on the first screen.",0,0,454,48);
             method=UI.Pick(p,"Measurement method",new[]{"Width and height","Diagonal and aspect ratio","Measure one projected line"},0,58,452);
@@ -112,7 +112,7 @@ public partial class Desk {
             spacing.SelectedIndexChanged+=delegate{Options();};
             review=UI.Text(groups[3],"",0,0,452,52,15,true);
             sample=UI.Add(groups[3],new Canvas{Diagram=true,AccessibleName="Figure positions on the screen"},0,60,452,100);
-            details=UI.Add(groups[3],new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Font=UI.Type(14),ForeColor=UI.Sub,BackColor=Color.White,BorderStyle=BorderStyle.None,AccessibleName="Spacing measurements"},0,169,452,47);
+            details=UI.Add(groups[3],new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Font=UI.Type(14),ForeColor=UI.Sub,BackColor=UI.PanelColor,BorderStyle=BorderStyle.None,AccessibleName="Spacing measurements"},0,169,452,47);
 
             UI.Text(groups[3],"Only your preview will change. Press F5 to update the output.",0,220,452,43,14,true);
             error=UI.Text(sheet,"",26,354,454,62);error.ForeColor=UI.Alert;

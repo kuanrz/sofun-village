@@ -27,9 +27,9 @@ public partial class Desk {
         var fields=Fields();
         var positions=Placement();
         Room.Parse(fields,mode.SelectedIndex,fixture.SelectedIndex).Arrange(positions);
-        return new[]{"SV6",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
+        return new[]{"SV7",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
             .Concat(fields).Concat(positions).Concat(new[]{measureMode.SelectedIndex.ToString(),light.SelectedIndex.ToString(),
-                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",intensity.Value.ToString(),name,motion.SelectedIndex.ToString()}).ToArray();
+                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",intensity.Value.ToString(),name,motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString()}).ToArray();
     }
     static void WriteProfile(string path,string[] lines){
         Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -126,7 +126,10 @@ public partial class Desk {
             try{
                 var a=File.ReadAllLines(path);
                 bool legacy=a.Length==14 && a[0]=="SV1";
-                bool v6=a.Length==28 && a[0]=="SV6";
+                bool v7=a.Length==29 && a[0]=="SV7";
+                int camera=v7?int.Parse(a[28]):0;
+                if(camera<0 || camera>2)continue;
+                bool v6=v7 || (a.Length==28 && a[0]=="SV6");
                 int animationMode=v6?int.Parse(a[27]):0;
                 if(animationMode<0 || animationMode>2)continue;
                 bool v5=v6 || (a.Length==27 && a[0]=="SV5");
@@ -149,7 +152,7 @@ public partial class Desk {
                 }
                 loading=true;
                 intensity.Value=strength;
-                motion.SelectedIndex=animationMode;
+                motion.SelectedIndex=animationMode;framing.SelectedIndex=camera;
                 weather.SelectedIndex=v4?int.Parse(a[23]):0;
                 measureMode.SelectedIndex=current?int.Parse(a[21]):0;
                 light.SelectedIndex=current?int.Parse(a[22]):0;

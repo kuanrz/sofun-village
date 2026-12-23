@@ -10,7 +10,7 @@ public partial class Room {
     public double Width, Height, Eye, Range, X, Y, ObjectW, ObjectH, Position, Yaw;
     public bool Visible=true;
     public Bitmap Local,Artwork;
-    public int Weather;
+    public int Weather, Framing;
     public int Pattern, Fixture, Light;
     public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor hall", "Outdoor range", "Urban blocks", "Local photo", "Indoor range", "Tyneham range", "Toa Payoh", "Bukit Timah", "Bishan Park" };
     public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture", "Fig 11 · sheet", "Fig 12 · sheet", "Fig 12c · sheet", "Fig 14 · sheet", "Fig 11 · triple" };

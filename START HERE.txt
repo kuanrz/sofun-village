@@ -9,7 +9,7 @@ Extract all files and open SPECTRE.exe. No installation or internet connection r
 4. Pick artwork in Figures. The small reference sheet includes 11, 12, 12c, 14 and triple 11. Separate UK chart options are also available. Edit width and height using your own measurements. SAF sizes and Figure 15 remain unverified. Reset figure size restores reference values. A custom picture requires both dimensions.
 5. Edits stay private until you press F5 or enter fullscreen. With Auto selected, F5 opens a window and F11 uses the external screen. F5 updates an open output. F8 blanks or restores. Esc leaves fullscreen or closes the window. Save as creates a named room preset. The last valid setup resumes privately.
 
-Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
+Auto framing follows the distance and layout in Outdoor range, Urban blocks and Indoor hall. Wide and Close change the background while preserving figure size and placement. Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
 
 FIGURES AND ARTWORK
 The square and rectangle are test patterns. Existing profiles retain their saved dimensions.
@@ -17,7 +17,7 @@ Choose Load picture to import a PNG or JPEG up to 32 MB and 16 megapixels. Crop 
 
 LARGE DISPLAYS
 Use the display's native resolution. For maximum detail, put an opaque photo in local-packs beside the EXE as scene.png or scene.jpg. Restart and choose Scene > View > Local photo. PNG wins if both exist. Use a photo matching the full output, including both halves of a span. For 8K UHD use 7680 x 4320. The app accepts up to 67 megapixels and 16384 pixels per side. It centre-crops and scales other shapes. Keep private photos local.
-The app chooses the photo resolution using the combined output pixels and available memory. Bukit Timah, Toa Payoh, Tyneham and Bishan Park meet or exceed 8K UHD dimensions. The indoor photo is 4815 x 2793. The three Blender scenes are 3840 x 2160. Larger outputs can enlarge them. The supplied figure sheet has limited detail. Always verify the wall grid at the final resolution.
+The app chooses the photo resolution using the combined output pixels and available memory. Bukit Timah, Toa Payoh, Tyneham and Bishan Park meet or exceed 8K UHD dimensions. The indoor photo is 4815 x 2793. The outdoor image is 1672 x 941. Indoor hall and Urban blocks are 3840 x 2160. Larger outputs can enlarge them. The supplied figure sheet has limited detail. Always verify the wall grid at the final resolution.
 
 FIGURE LAYOUT
 Choose a scene and object, then Layout. Opening the layout from Grid or Identify selects Size check in the draft. The buttons place 1, 2, 3, 4, 6 or 8 figures in equal lanes. Type any count from 1 to 100. Use F5 to apply changes.

@@ -37,7 +37,7 @@ https://polyhaven.com/a/lythwood_field
 https://polyhaven.com/a/rainforest_trail
 https://polyhaven.com/a/overcast_industrial_courtyard
 SPECTRE 0.3 artwork
-The 3840 x 2160 outdoor range, indoor hall and urban blocks are original offline Blender renders. The outdoor treeline is generated. The views are visual approximations. No video frames are bundled.
+The indoor hall and urban blocks are original offline Blender renders. The outdoor setting is a generated 1672 x 941 illustration based on the earlier Blender view. Lane labels and supports are drawn by the app. The views are visual approximations. No video frames are bundled.
 Outdoor reference, Every Singaporean Son III Ep 3, especially 13:27
 https://www.youtube.com/watch?v=npfi0QVHBlw&t=807s
 Indoor visual references

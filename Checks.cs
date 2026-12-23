@@ -86,6 +86,22 @@ static class Checks {
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
             using(var d=new Desk(true,temp)){
                 Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==6,"art default");
+                var originalRow=d.draft.Frame;
+                float distant=AdaptiveScene.Zoom(originalRow);
+                d.values[3].Text="25";
+                float close=AdaptiveScene.Zoom(d.draft.Frame);
+                Check(close>distant,"auto backs away");
+                d.countBox.Text="6";
+                Check(AdaptiveScene.Zoom(d.draft.Frame)<close,"auto widens for spread");
+                var rightmost=d.draft.Frame.Bounds(1366,768,5);
+                d.framing.SelectedIndex=2;
+                Check(d.draft.Frame.Bounds(1366,768,5)==rightmost,"camera preserves calibrated bounds");
+                d.SavePreset("Camera");d.framing.SelectedIndex=1;d.LoadPreset("Camera");
+                Check(d.draft.Frame.Framing==2 && d.draft.Frame.Count==6,"recall camera");
+                d.Save();
+                var v6=File.ReadAllLines(temp).Take(28).ToArray();v6[0]="SV6";File.WriteAllLines(temp,v6);
+                d.LoadRoom();Check(d.framing.SelectedIndex==0 && d.draft.Frame.Count==6,"SV6 auto camera");
+                d.countBox.Text="1";d.values[3].Text="100";
                 for(int i=6;i<=10;i++){
                     d.fixture.SelectedIndex=i;Check(d.draft.Frame.Artwork!=null,"sheet "+i);
                     Check(d.draft.Frame.ObjectW==new[]{455,455,325,255,655}[i-6] &&

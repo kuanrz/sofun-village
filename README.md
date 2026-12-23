@@ -2,9 +2,13 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## Local preview · KUA-108
+
+The operator desk uses a dark theme. The outdoor scene uses a generated backdrop with one support per visible figure and lane numbers on the overhead timber. See the operator guide for framing controls. This preview awaits visual review before publication.
+
 ## v0.3.0 · KUA-107
 
-Build with `./build.ps1 -Test`. Start with [the operator guide](START%20HERE.txt). The current build uses WinForms, offline 4K Blender backdrops, separate calibrated overlays and the supplied figure sheet. Older milestone notes below describe previous versions.
+Build with `./build.ps1 -Test`. Start with [the operator guide](START%20HERE.txt). The current build uses WinForms, offline scene images, separate calibrated overlays and the supplied figure sheet. Older milestone notes below describe previous versions.
 
 The UI review covered startup, output routing, Scene, Figures, Layout, Screen, calibration, error states, saved setups and keyboard controls. A single private preview opens. F11 shows the automatic destination, F5 applies edits, and F8 keeps blank and restore within reach. The new Figures tab separates sizing and imports from weather. SV6 adds animation mode. Older profiles start in Eco. See build/figures.png, compact.png, line.png and review.png after self-test.
 
@@ -49,7 +53,7 @@ Review covered the desk at 940 × 650 and 814 × 608, the guide, the output and 
 
 ### Large screens
 
-For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The three rendered scenes are 3840 × 2160 and use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
+For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The indoor and urban renders are 3840 × 2160. The generated outdoor image is 1672 × 941. Auto adjusts the crop for distance and row extent, then aligns the floor to the highest base. Wide and Close override the crop factor. Numbers are hidden when too small or outside the visible beam. Extreme heights or aspect ratios may crop the beam. Other photo modes keep fixed framing. These views use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
 
 Hidden tests render 3840 × 2160 and 7680 × 4320 and verify the calibrated square width to within one pixel. A synthetic 7680 × 4320 PNG preserves single-pixel stripes at the centre of one large output and across two 3840 × 4320 virtual tiles. See build/detail7680.png for the outdoor crop. This does not verify physical output resolution or projector optics.
 
