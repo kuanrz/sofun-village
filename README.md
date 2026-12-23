@@ -2,6 +2,12 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.12.0 · KUA-119
+
+All eleven scenes have new morning, day and night backgrounds. The outdoor surface and heritage paving use photogrammetry. Indoor lighting reflects off textured concrete. Urban and garden scenes use instanced foliage. The waterfront uses different real Singapore skyline photographs for daylight and night. These are composites with illustrative architecture and lighting. The camera, placement, output sizing, weather and single-background cache are unchanged. Integrated graphics laptops and physical projector calibration require separate field checks.
+
+The Windows package runs offline without Blender or the source materials. For artwork development, run `py -3.11 -B fetch_photos.py --download` to populate the additional Blender inputs in build/textures. Omit --download for an offline SHA-256 and extracted-map check. The script refuses to replace changed files. The existing render workspace still supplies the earlier Poly Haven maps, Belfast Open Field environment and tree artwork. See SOURCES.txt for attribution and redistribution terms. Pass `5376 waterfront:morning waterfront:day waterfront:night` to render_uhd.py through the Blender batch wrapper for an example. Outputs go to build/v12-*.jpg. Day assets use the -uhd suffix in the packaged sources.
+
 ## v0.11.0 · KUA-118
 
 With Auto display, F5 opens a preview or applies edits. F11 takes a preview fullscreen or starts fullscreen directly, including on one display. The external grid check still applies. Auto fill crops the scenery around the vanishing point when the measured field of view extends outside the render. Select **Eye aligned** in Advanced > Scene to retain optical alignment with the background and accept borders. Neither mode changes calibrated figures or the grid.

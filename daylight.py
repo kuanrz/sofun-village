@@ -98,17 +98,6 @@ def setup(s,scene,period,box,mat,light):
   panes=[mat(rgb, .31, emit=power) for rgb,power in [
    ((1,.66,.32),.62),((1,.76,.53),.31),((.55,.76,1),.39),((.81,.91,1),.87),((1,.52,.18),1.14)]]
   if scene=='waterfront':
-   for tower in list(s.objects):
-    if tower.type!='MESH' or tower.location.y<389:continue
-    w,d,h=tower.dimensions
-    if abs(d-17)>.01 or h<10:continue
-    x,y,_=tower.location
-    for floor in range(2,int(h)-2,3):
-     occupied=rng.choice((.09,.22,.38,.49,.76))
-     pane=rng.choice(panes)
-     for col in range(8):
-      if rng.random()<occupied:
-       box(x+(col-3.5)*w/9,y-8.695,floor+1.48,w/9-.34,.04,rng.uniform(1.05,1.72),pane)
    for y in range(7,88,9):
     box(4.77,y,4.855,.78,.28,.05,led)
     light((4.77,y,4.78),(2.1,y+1,0),118,1.3).data.color=(.72,.83,1)

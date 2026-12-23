@@ -1,0 +1,158 @@
+{
+  "floor_pavement-Diffuse.jpg": [
+    "87e2f4854e3b954e1e3a891d3d9c480cfd776cd333a08ae2114af0d5e72cc2a3",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_pavement/floor_pavement_diff_2k.jpg"
+  ],
+  "floor_pavement-nor_gl.jpg": [
+    "39fb68a180b001855336e98a39f76e8d34c18c3b4627e70e9b01d53ca3be3ffa",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_pavement/floor_pavement_nor_gl_2k.jpg"
+  ],
+  "floor_pavement-rough.jpg": [
+    "a5cc6838eb9ba15f9ab013ae2511742d0c870cd681b0eab0d274c6c549ce47f2",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_pavement/floor_pavement_rough_2k.jpg"
+  ],
+  "pavement_02-Diffuse.jpg": [
+    "a524dd1d0a298f441719f1d28c3db45cc7a4e6eb6fcccb8407d0fe22ed927b6f",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_02/pavement_02_diff_2k.jpg"
+  ],
+  "pavement_02-nor_gl.jpg": [
+    "f3986ff819f6224caaf1e606978093868e4ac4a418cf261686f70f14234bc2b0",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_02/pavement_02_nor_gl_2k.jpg"
+  ],
+  "pavement_02-rough.jpg": [
+    "cbcfbf9883e306d0645067242de4ae0fec083fe6a4b22ac45cdf271cf179e00e",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pavement_02/pavement_02_rough_2k.jpg"
+  ],
+  "terrazzo_tiles-Diffuse.jpg": [
+    "26cc390c19e468de03fc9699198398590a7adc1ddd4972e6d6fb65d76403bb66",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_diff_2k.jpg"
+  ],
+  "terrazzo_tiles-nor_gl.jpg": [
+    "48f79a943f626c90cfeac4528b765d9f7df862883890a9d05ddf00a2209e0fa4",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_nor_gl_2k.jpg"
+  ],
+  "terrazzo_tiles-rough.jpg": [
+    "23ee634b3550f8e0130406925671a35cc3ebae6be83ee1e543640a19283f64b5",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/terrazzo_tiles/terrazzo_tiles_rough_2k.jpg"
+  ],
+  "floor_tiles_02-Diffuse.jpg": [
+    "9a4e5acbb6c71e03979cc75fe1121ae0dc66583153cab9f32116c79e33707634",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_02/floor_tiles_02_diff_2k.jpg"
+  ],
+  "floor_tiles_02-nor_gl.jpg": [
+    "0c0d11a6ee43f523131db810720e4232ff35f05c126a7959d499a715294a1ad6",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_02/floor_tiles_02_nor_gl_2k.jpg"
+  ],
+  "floor_tiles_02-rough.jpg": [
+    "95007052c6cc7a92284a5cea92ebdaecbfae6fcdd6dfd6ac443e2af43ddcd9a6",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/floor_tiles_02/floor_tiles_02_rough_2k.jpg"
+  ],
+  "concrete_floor_02-Diffuse.jpg": [
+    "b08a20dcb306d08ee7f4a05ec216b19b7fd37e95745998ec5f81ecedaac1f0e9",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_diff_2k.jpg"
+  ],
+  "concrete_floor_02-nor_gl.jpg": [
+    "ce12d18f283f884f4be6f6c110f81582376049caada1e226958659d3d5fbaae1",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_nor_gl_2k.jpg"
+  ],
+  "concrete_floor_02-rough.jpg": [
+    "cb539b0f8fdc8c63241683e01c923eb040fa701ec4c60cff27b674294746ae67",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_02/concrete_floor_02_rough_2k.jpg"
+  ],
+  "weathered_brown_planks-Diffuse.jpg": [
+    "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_diff_2k.jpg"
+  ],
+  "weathered_brown_planks-nor_gl.jpg": [
+    "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_nor_gl_2k.jpg"
+  ],
+  "weathered_brown_planks-rough.jpg": [
+    "6897855d0e2758b612fd8cf478aed01b4992d856987a8b4951e5758a48003df2",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/weathered_brown_planks/weathered_brown_planks_rough_2k.jpg"
+  ],
+  "bark_brown_02-Diffuse.jpg": [
+    "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_diff_2k.jpg"
+  ],
+  "bark_brown_02-nor_gl.jpg": [
+    "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/bark_brown_02/bark_brown_02_nor_gl_2k.jpg"
+  ],
+  "grass_medium_02.gltf": [
+    "6966503de862fd46d5525ac56e0e3f7ca6a45cc8989c80af97d39f1b37ef480f",
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/grass_medium_02/grass_medium_02_2k.gltf"
+  ],
+  "grass_medium_02.bin": [
+    "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a",
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/grass_medium_02/grass_medium_02.bin"
+  ],
+  "textures/grass_medium_02_diff_2k.jpg": [
+    "70c0e294fd94b980d01ed91bde30ab19fe7eeed1f2717088cc88ab20bb115c87",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_diff_2k.jpg"
+  ],
+  "textures/grass_medium_02_nor_gl_2k.jpg": [
+    "98ab154f35798b1e28660c28016e9a9f768859efbe86dbcb2c5bff1aebcd6318",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_nor_gl_2k.jpg"
+  ],
+  "textures/grass_medium_02_arm_2k.jpg": [
+    "8878f8c5a6287c265231f0818c437a6f9dcf1d9fc01d085decf07324ecba1fd9",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_arm_2k.jpg"
+  ],
+  "fern_02.gltf": [
+    "50540d37531f93fd693d5340d5b3095c9d6d2834fa05c74bea797d54f290cb6a",
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fern_02/fern_02_2k.gltf"
+  ],
+  "fern_02.bin": [
+    "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c",
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fern_02/fern_02.bin"
+  ],
+  "textures/fern_02_diff_2k.jpg": [
+    "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_diff_2k.jpg"
+  ],
+  "textures/fern_02_nor_gl_2k.jpg": [
+    "dfe1ac4a428d21f7c134411500177d66b8dd800c8fec6f0040c50f44414a777b",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_nor_gl_2k.jpg"
+  ],
+  "textures/fern_02_arm_2k.jpg": [
+    "1eaf9bd29e2d83a77ca5d89bdddebcd9216b8b4ba244644580fe5b89bbe713f1",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_arm_2k.jpg"
+  ],
+  "calathea_orbifolia_01.gltf": [
+    "d6584f61dda3140304152cfcab411ffeb2fe53a90eb642d7a6e993d73ebe9a53",
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/calathea_orbifolia_01/calathea_orbifolia_01_2k.gltf"
+  ],
+  "calathea_orbifolia_01.bin": [
+    "df1668bcb44914abac046217bbdae9867a3702198f7c374135f2b4456df8b038",
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/calathea_orbifolia_01/calathea_orbifolia_01.bin"
+  ],
+  "textures/calathea_orbifolia_01_diff_2k.jpg": [
+    "05d7612420762e5a52a91c6f94ef454fd1d50feb3543d14f85c1b6219845bf39",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_diff_2k.jpg"
+  ],
+  "textures/calathea_orbifolia_01_nor_gl_2k.jpg": [
+    "ff40a3028646fcb41b9264930b1ce681a3f1673651731ad358fb2153b924788f",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_nor_gl_2k.jpg"
+  ],
+  "textures/calathea_orbifolia_01_arm_2k.jpg": [
+    "f914f9887c7c6a483aa8036ac6c24818f08b9bbea2a3c4ddbde48bfc91a0e610",
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_arm_2k.jpg"
+  ],
+  "Ground037.zip": [
+    "defa9f880ec692eb3ef5435fd7bc7b8721c0d577f7824ea18ac68537f01ab65b",
+    "https://ambientcg.com/get?file=Ground037_2K-JPG.zip"
+  ],
+  "PavingStones152.zip": [
+    "55d9d4490da2f9744c244c495474978d7d626703b6de099e6a5920f9b88b81d0",
+    "https://ambientcg.com/get?file=PavingStones152_2K-JPG.zip"
+  ],
+  "bay0.jpg": [
+    "995e22b11d5c1570eb0feee5a6adf3a4a34ab043f18b88205e591ce0ebb7c927",
+    "https://upload.wikimedia.org/wikipedia/commons/9/99/Skyscrapers_of_Singapore_as_seen_from_Marina_Bay.jpg"
+  ],
+  "bay1.jpg": [
+    "23760fdc688711ed074c7d3b84bbbff11c3b71e6dcd11b0310e6604d287a3974",
+    "https://upload.wikimedia.org/wikipedia/commons/0/08/Singapore_Skyline_from_Esplanade.jpg"
+  ]
+}

@@ -4,7 +4,8 @@ from math import sin,cos,pi
 from mathutils import Vector
 import random
 
-def build(scene,s,view,box,mat,grain,light,backdrop,res):
+def build(scene,s,view,box,mat,grain,light,backdrop,res,period):
+ import photographic as photo
  R=random.uniform
  choose=random.choice
  s.cycles.samples=5 if res<1000 else 24
@@ -60,6 +61,13 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
   obj=box(*((a+b)*.5),width,depth or width,v.length,material)
   obj.rotation_euler=v.to_track_quat('Z','Y').to_euler()
  def deck(radius,finish,step=2):
+  paving={'waterfront':('floor_pavement',5.5,(1.64,1.7,1.76),.5),
+   'heritage':('PavingStones152',3.8,(1.31,1.16,1.07),.66),
+   'courtyard':('concrete_floor_02',5.9,(1.38,1.48,1.52),.59),
+   'rainforest':('pavement_02',3.2,(.68,.76,.83),.31),
+   'garden':('floor_tiles_02',3.7,(.83,.95,.89),.44),
+   'civic':('terrazzo_tiles',3.5,(1.57,1.62,1.71),.4)}
+  if scene in paving:finish=photo.floor(mat,*paving[scene])
   box(0,163,-.12,radius*2,345,.24,finish)
   # Flush drains at the paving edge, recessed grates and small fasteners.
   edge={"heritage":5.54,"courtyard":5.24,"civic":6.46,"garden":5.52,"rainforest":5.41,"waterfront":5.32,"coastal":5.48}[scene]
@@ -69,6 +77,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    for y in range(3,83,4):
     box(x,y,.003,.132,.474,.004,coal)
     for j in range(12):box(x,y-.212+j*.038,.006,.119,.012,.004,zinc)
+  if scene not in ("civic","courtyard"):return
   for i in range(1,int(84/step)):box(0,i*step,.0005,radius*2,.009,.001,coal)
   for i in range(1,int(radius/step)+1):
    for side in sides:box(side*i*step,38,.0005,.009,90,.001,coal)
@@ -84,31 +93,8 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
   water=mat((.018,.128,.149),.14)
   grain(water,1.6,1.65)
   box(0,340,-1.55,2100,1800,.16,water)
- def city():
-  windows=[mat((v*.68,v*.91,v*1.16),.18) for v in [.08,.13,.2,.29,.38]]
-  for i in range(38):
-   x=i*16-288;y=R(389,500);h=R(23,103)*(.55+.55*abs(sin(i*.16)))
-   w=R(11,21);m=choose(windows)
-   box(x,y,h/2,w,17,h,m)
-   box(x,y,h+1,w*.66,11,2,choose(windows))
-   edge=choose([zinc,coal,stone])
-   for z in range(2,int(h),3):box(x,y-8.57,z,w,.19,.19,edge)
-   for k in range(9):box(x+(k-4)*w/9,y-8.54,h/2,.14,.16,h,edge)
-   for j in range(2,int(h)-2,3):
-    if R(0,1)<.32:box(x,y-8.63,j+.26,w,.32,.48,edge)
-    for col in random.sample(range(8),3):
-     box(x+(col-3.5)*w/9,y-8.64,j+1.42,w/9-.14,.08,2.38,choose(windows))
-   for j in range(4):
-    d=R(.55,3.3);box(x+R(-.32,.32)*w,y-3,h+2+d/2,1.52,2,d,zinc)
-   if i%4==1:
-    for side in sides:box(x+side*w*.48,y-8.67,h*.49,.36,.56,h*.98,pale)
-   if i%3==0:box(x,y,h+4,.21,.21,8,zinc)
  if scene=='waterfront':
-  sea();city()
-  for i in range(74):
-   x=i*7-258;y=R(356,380);h=R(3,12)
-   box(x,y,h/2-1,8,12,h+2,choose([zinc,stone,pale]))
-   for j in range(1,int(h),2):box(x,y-6.1,j,7.3,.24,1.09,coal)
+  sea();photo.background("build/textures/bay0.jpg" if period=="night" else "build/textures/bay1.jpg",403,486,.872 if period=="night" else .856,period,1.55 if period=="night" else 1.22)
   box(0,345,-.5,600,3,3,stone)
   deck(6,stone,1.45)
   for side in sides:
@@ -126,11 +112,11 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    box(x,y,-.86,9,3,1.4,coal);box(x,y,.35,5,2.4,1.1,pale)
  elif scene=='coastal':
   s.view_settings.exposure=.42;sea();deck(6.2,wood,3)
-  boards=[timber((v,v*.59,v*.34)) for v in (.24,.31,.28,.35,.39,.42)]
+  boards=[photo.floor(mat,'weathered_brown_planks',1.93,(v,v*.91,v*.79),.56) for v in (.76,.94,1.08,1.16,1.21,1.38)]
   for i in range(-32,33):
    for y in range(0,86,6):
     cy=y+(i%3)*2
-    box(i*.19,cy,.004,.185,5.992,.008,choose(boards),.002)
+    box(i*.19,cy,.004,5.992,.185,.008,choose(boards),.002).rotation_euler.z=pi/2
     if y<28:
      for dx in (-.054,.054):box(i*.19+dx,cy+2.95,.009,.012,.012,.003,zinc)
   for i in range(45):
@@ -160,6 +146,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
     beam((x+dx-3,y,5),(x+dx+1,y,4),.17,zinc)
    for j in range(4):box(x+j*4-4,y,1.64,3.89,3,1.8,choose([wood,zinc,stone]))
  elif scene=='civic':
+  limestone=[mat((v,v*.95,v*.88),.54,'grey_plaster',3.2) for v in (1.1,1.22,1.32)]
   light((0,6,8),(0,9,0),1150,6);deck(17,stone,2.7);backdrop(340,99,14)
   for side in sides:
    box(side*13,36,6,1,87,12,pale)
@@ -172,7 +159,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
      box(x-side*.58,y,2.82,.04,.25,.56,warm)
     box(x-side*.69,y,8.13,.065,5.97,.07,zinc)
     for z,r,h in [(.27,1.22,.54),(.6,1,.18),(4.24,.84,7.16),(7.86,1.06,.24),(8.12,1.34,.29)]:
-     box(x,y,z,r,r,h,pale,.03)
+     box(x,y,z,r,r,h,choose(limestone) if h>6 else pale,.03)
     for i in range(-3,4):box(x-side*.413,y+i*.106,4.28,.042,.046,6.83,stone,.015)
     box(side*12.41,y,3.42,.23,3.92,6.84,coal)
     for i in range(-3,4):box(side*12.25,y+i*.52,3.4,.17,.06,6.8,brass)
@@ -213,7 +200,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
      angle=R(.16,1.08)
      for k in range(16):box(side*5.86,t,5.01+k*.125,.083,1.11,.081,trim).rotation_euler.y=angle
      box(side*5.81,t,5.93,.09,.06,2.54,trim)
-    for t in ([y] if (y//6+side)%3==0 else [y-1.48,y+1.48]):
+    for t in ([] if (y//6+side)%5==0 else [y] if (y//6+side)%3==0 else [y-1.48,y+1.48]):
      box(side*5.32,t,3.63,.92,.067,.07,wood)
      for z in (2.84,3.04,3.23):box(side*5.32,t,z,.492,.492,.018,brass,.008)
      box(side*5.32,t,3.23,.033,.033,1.48,brass)
@@ -289,14 +276,14 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
      beam(ring(i,r,z),ring(i+1,r,z),.21,zinc)
      beam(ring(i,8.3,24.6),ring(i,4.7,21.1),.09,zinc)
    mist=[mat((v*.75,v*.91,v),.29,emit=.15) for v in [.24,.49,.72,1,1.5]]
-   for i in range(530):
+   for i in range(1040):
     a=R(0,pi*2);speed=R(.62,1.03);m=choose(mist)
     for j in range(5):
      def spray(n):
       r=4.7*speed*(1-.33*(n/5)**.54)
       return (r*cos(a),65+r*sin(a),21.24-n*4.14)
-     beam(spray(j),spray(j+1),R(.009,.069),m)
-   for i in range(650):
+     beam(spray(j),spray(j+1),R(.005,.032),m)
+   for i in range(1550):
     a=R(0,2*pi);r=R(2.1,4.3);h=R(.68,1.82)
     beam((r*cos(a),65+r*sin(a),h),((r+.045)*cos(a),65+(r+.045)*sin(a),h-.12),.021,choose(mist))
    light((0,58,18),(0,65,9),3300,7)
@@ -306,7 +293,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
   colors=[(.019,.061,.008),(.043,.14,.018),(.093,.22,.024),(.24,.39,.047),(.034,.15,.066),(.68,.041,.144),(.93,.37,.041),(.75,.49,.75)]
   for side in sides:
    for k in range(1 if scene=='courtyard' else 3):
-    for plant in range(135 if k==0 else 90):
+    for plant in range(14 if k==0 else 75):
      y=R(1,85);x=side*(R(6.45,7.8)+k*4);z=.67 if scene=='courtyard' else .85+k*2.54
      height=R(.45,1.57)*(1+1.54*k)
      if scene=='garden' and k==0:height*=.6+.32*sin(y*.47)

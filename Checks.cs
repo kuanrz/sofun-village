@@ -54,7 +54,7 @@ static class Checks {
         SheetSnap(d.SupportSheet(),"tools");
         SheetSnap(d.TourSheet(),"tour");
         Check(!d.Report().Contains(temp) && d.Report().Contains("Main display"),"offline diagnostics");
-        Check(Releases.Compare("v0.11.1").Contains("available") && Releases.Compare("v0.11.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
+        Check(Releases.Compare("v0.12.1").Contains("available") && Releases.Compare("v0.12.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
         var live=d.live;
         d.volume=24;d.drifting=true;d.SavePreset("Rain room");
         Check(d.Star("Rain room"),"favourite enabled");

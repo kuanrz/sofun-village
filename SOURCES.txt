@@ -31,7 +31,35 @@ https://commons.wikimedia.org/wiki/File:The_Shoppes_at_Marina_Bay_Sands,_Singapo
 Rainforest Atrium, Waterfront Promenade, Heritage Arcade, Garden Conservatory, Tropical Courtyard, Civic Plaza and Coastal Pavilion are original extended settings. The indoor hall is a visual interpretation with a fictional extended floor.
 https://www.mindef.gov.sg/news-and-events/latest-releases/2013oct04-news-releases-02473/
 
-Poly Haven CC0 environment and materials used in rendering
+Photographic backdrops used in v0.12
+Morning and day at Waterfront Promenade incorporate Singapore Skyline from Esplanade by Jukkabrother, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Singapore_Skyline_from_Esplanade.jpg
+Night uses Skyscrapers of Singapore as seen from Marina Bay by Kistara, CC0.
+https://commons.wikimedia.org/wiki/File:Skyscrapers_of_Singapore_as_seen_from_Marina_Bay.jpg
+Urban Blocks and Heritage Arcade include Park in Bukit Panjang, credited above.
+Bay Atrium, Tropical Courtyard and Civic Plaza incorporate Toa Payoh by LN9267.
+Garden Conservatory and Rainforest Atrium incorporate Bukit Timah Nature Reserve by LN9267.
+Changes include cropping, colour and exposure adjustments, reflections and compositing with original architecture and planting. The adapted images containing CC BY-SA photographs, their thumbnails and the release comparison and screenshots are distributed under CC BY-SA 4.0.
+https://creativecommons.org/licenses/by-sa/4.0/
+The waterfront camera locations differ between photographs. These settings are fictional composites.
+
+Surface photogrammetry from ambientCG, CC0
+https://ambientcg.com/view?id=Ground037
+https://ambientcg.com/view?id=PavingStones152
+https://docs.ambientcg.com/license/
+
+Poly Haven CC0 models, environment and materials used in rendering
+https://polyhaven.com/license
+https://polyhaven.com/a/floor_pavement
+https://polyhaven.com/a/pavement_02
+https://polyhaven.com/a/terrazzo_tiles
+https://polyhaven.com/a/floor_tiles_02
+https://polyhaven.com/a/concrete_floor_02
+https://polyhaven.com/a/weathered_brown_planks
+https://polyhaven.com/a/bark_brown_02
+https://polyhaven.com/a/grass_medium_02
+https://polyhaven.com/a/fern_02
+https://polyhaven.com/a/calathea_orbifolia_01
 https://polyhaven.com/a/belfast_open_field
 https://polyhaven.com/a/grey_plaster
 https://polyhaven.com/a/concrete_wall_004

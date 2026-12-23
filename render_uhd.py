@@ -40,7 +40,7 @@ def number(x,y,z,label,sz,m):
 def camera(pos,target,lens):
  b.ops.object.camera_add(location=pos);s.camera=b.context.object;s.camera.data.lens=lens;aim(s.camera,target)
 sys.path.insert(0,str(root))
-import daylight
+import daylight, photographic as photo
 for job in args[1:]:
  scene,period=job.split(':') if ':' in job else (job,'day')
  b.ops.wm.read_factory_settings(use_empty=True);s=b.context.scene;random.seed(4)
@@ -67,7 +67,10 @@ for job in args[1:]:
   bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=strength;bump.inputs['Distance'].default_value=.015
   link(t.outputs[0],bump.inputs['Height']);link(bump.outputs[0],p.inputs['Normal'])
  def backdrop(y,width,z):
-  if y>=330 and scene not in ('outdoor','reference100'):width,z=498,80
+  if scene not in ('outdoor','reference100'):
+   path,line={'atrium':('toa_payoh',.69),'urban':('singapore',.63),'garden':('bukit_timah',.49),'rainforest':('bukit_timah',.37),'courtyard':('toa_payoh',.72),'heritage':('singapore',.66),'civic':('toa_payoh',.57)}[scene]
+   photo.background('assets/'+path+'.jpg',y,104 if scene!='urban' else 152,line,period,1.5)
+   return
   b.ops.mesh.primitive_plane_add(size=2,location=(0,y,z),rotation=(math.pi/2,0,0))
   o=b.context.object;o.scale=(width/2,width/6,1)
   m=mat((0,0,0),emit=1.3);t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=b.data.images.load(str(root/'art/trees.png'))
@@ -76,10 +79,10 @@ for job in args[1:]:
   sys.path.insert(0,str(root))
   s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.032
   import environments
-  environments.build(scene,s,view,box,mat,grain,light,backdrop,res)
+  environments.build(scene,s,view,box,mat,grain,light,backdrop,res,period)
  elif scene=='indoor':
   view(1.45,32.15,.493)
-  floor=mat((.84,.81,.81),.29,'concrete_wall_004',7);grain(floor,42,.32)
+  floor=photo.floor(mat,'concrete_floor_02',5,(.57,.6,.62),.52)
   box(0,31,-.1,19,74,.2,floor)
   band=mat((.023,.115,.065),.38)
   for y in [3.95,19,35]:
@@ -135,7 +138,14 @@ for job in args[1:]:
    box(0,y,4.78,18,.24,1.07,foam,.012).rotation_euler.x=.17
    box(0,y+.086,4.251,18,.253,.042,black,.006)
    for x in [-8,-4,0,4,8]:box(x,y-.14,4.78,.025,.02,1,black).rotation_euler.x=.17
-  for y in range(2,59,5):light((0,y,4.12),(0,y,0),415,4.6)
+  for y in range(2,59,5):
+   for x in (-3.55,3.55):
+    box(x,y,4.16,1.44,.42,.115,steel,.018)
+    box(x,y,4.09,1.28,.33,.036,mat((.87,.93,1),emit=5))
+    light((x,y,4.04),(x*.95,y,0),202+27*math.sin(x+y),2.25)
+  for y in range(5,55,10):
+   for side in (-1,1):
+    light((side*6.2,y,3.64),(side*4,y,4.5),48,2)
   for y in range(59,322,4):
    for side in [-1,1]:
     light((side*8.32,y,4.16),(side*9.1,y,1.38),495,.32)
@@ -162,6 +172,7 @@ for job in args[1:]:
   grass=mat((1.15,1.57,.91),.85,'grass_ground',7)
   if scene in ('outdoor','reference100'):
    view(1.58,36,.5)
+   grass=photo.floor(mat,'Ground037',5.6,(.63,.74,.49),.86)
    box(0,165,-.15,65,350,.3,grass)
    backdrop(365,396,51)
    bank=mat((1.05,1.33,.81),.87,'leafy_grass',6)
@@ -196,8 +207,8 @@ for job in args[1:]:
    # Tufts use a shared mesh with individually oriented, tapered blades.
    blades=[mat((v*.47,v,v*.14),.9) for v in [.085,.155,.205,.27,.32]]
    verts=[];faces=[];ids=[]
-   for i in range(208000 if res>1000 else 23000):
-    y=4.4+49*random.random()**2;x=random.uniform(-1,1)*min(12,y*.57)
+   for i in range(146000 if res>1000 else 22000):
+    y=4.4+103*random.random()**2.65;x=random.uniform(-1,1)*min(12,y*.57)
     z=0
     if i%6==0:
      x=random.choice([-1,1])*random.uniform(12,21);y=random.uniform(18,61)
@@ -207,7 +218,7 @@ for job in args[1:]:
     for j in range(5):
      a=random.uniform(0,6.283);u,v=math.cos(a),math.sin(a)
      p=x+u*.018;q=y+v*.018;k=len(verts)
-     verts.extend([(p-.002*v,q+.002*u,z-.003),(p+.002*v,q-.002*u,z-.003),(p+u*.014,q+v*.014,z+random.uniform(.007,.027))])
+     verts.extend([(p-.002*v,q+.002*u,z-.003),(p+.002*v,q-.002*u,z-.003),(p+u*.009,q+v*.009,z+random.uniform(.005,.017))])
      faces.append((k,k+1,k+2));ids.append(random.randrange(5))
    mesh=b.data.meshes.new('grass');mesh.from_pydata(verts,[],faces)
    for m in blades:mesh.materials.append(m)
@@ -237,7 +248,7 @@ for job in args[1:]:
    view(1.64,32.15,.589)
    sun.energy=3.4;sun.angle=.09
    s.view_settings.exposure=-.24
-   stone=mat((1.86,1.83,1.79),.24,'grey_plaster',6);grain(stone,80,.04)
+   stone=photo.floor(mat,'floor_tiles_02',4.7,(1.04,1.07,1.08),.24)
    trim=mat((.19,.12,.068),.27)
    cream=mat((.76,.67,.51),.44)
    glass=mat((.037,.078,.095),.105)
@@ -248,8 +259,8 @@ for job in args[1:]:
    retail=[mat(c,emit=2.2) for c in [(1,.74,.52),(.75,.91,1),(.92,.85,.63)]]
    sky=mat((.57,.83,1),emit=2.6)
    box(0,163,-.12,38,345,.24,stone)
-   for x in range(-10,11,2):box(x,36,.0006,.013,84,.001,trim)
-   for y in range(2,76,2):box(0,y,.0006,22,.013,.001,trim)
+   for x in [-7.7,7.7]:box(x,36,.0006,.056,84,.001,trim)
+   for y in range(12,76,22):box(0,y,.0006,22,.019,.001,trim)
    for side in [-1,1]:
     for x in [6.5,6.63,7.23]:box(side*x,36,.002,.085,84,.002,trim)
     for z in [0,4.8,9.6]:
@@ -257,6 +268,12 @@ for job in args[1:]:
      for y in range(0,76,6):
       box(side*13.42,y,z+2.13,.28,5.58,4.16,glass)
       box(side*13.21,y,z+2.14,.18,5.11,3.63,random.choice(bays))
+      if (y//6+side+int(z))%3:
+       for j in range(5):
+        box(side*12.85,y-2+j,z+.7,.43,.85,1.3,random.choice(bays))
+        box(side*12.8,y-2+j,z+1.4,.49,.87,.055,trim)
+        box(side*12.79,y-2+j,z+1.65,.23,.37,.45,random.choice([cream,trim,ivory]))
+       box(side*12.54,y,z+2,.04,.07,3.8,trim)
       if random.random()<.46:
        for n in range(17):box(side*13.09,y,z+.36+n*.2,.13,5.1,.026,trim)
       else:
@@ -302,7 +319,7 @@ for job in args[1:]:
     x=random.choice([-1,1])*random.uniform(2.9,4.4)
     box(x,y,.0006,.87,1.21,.001,mat((1.63,1.57,1.49),.89,'asphalt_02',3))
    def avenue_tree(x,y):
-    bark=mat((.34,.27,.19),.93,'concrete_wall_004',1.5)
+    bark=mat((.89,.85,.75),.87,'bark_brown_02',1.3)
     leaves=[mat((v*.67,v*1.48,v*.25),.84) for v in [.05,.095,.134,.207,.28]]
     verts=[];faces=[];ids=[]
     def branch(a,b,r,end):
@@ -349,7 +366,8 @@ for job in args[1:]:
     for j in range(98):
      if j%8==1:box(side*4.94,j*1.1,.002,.163,1.06,.003,grey)
      box(side*5.14,j*1.1,.086,.19,1.088,.17,curb,.012)
-    for j in range(10):avenue_tree(side*6.26,6+j*10+random.uniform(-1,1))
+    for j in range(10):
+     if j!=(3 if side>0 else 6):avenue_tree(side*random.uniform(5.78,6.52),7+j*10+random.uniform(-2.7,2.7))
     for start in [1,37,73]:
      box(side*13.6,start+15,1.57,1,30,3.14,wall)
      box(side*11.9,start+15,.12,6,30,.24,grey)
@@ -375,6 +393,7 @@ for job in args[1:]:
        if random.random()<.39:
         box(side*9.15,y,z+.42,.55,1,.58,ivory,.02)
         for k in range(6):box(side*8.86,y,z+.26+k*.066,.035,.78,.03,metal)
+ photo.plants(scene,s)
  # Instance side architecture down the hall without duplicating mesh storage.
  if scene not in ('indoor','outdoor','reference100'):
   step=108 if scene=='urban' else 78 if scene=='atrium' else 84
@@ -392,6 +411,6 @@ for job in args[1:]:
  s.cycles.samples=6 if res<1000 else 32
  s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.023;s.cycles.adaptive_min_samples=8 if res>=1000 else 3
  s.cycles.denoising_use_gpu=True
- s.render.image_settings.quality=95
- s.render.filepath=str(root/'build'/('v11-'+scene+'-'+period+'-'+str(res)+'.jpg'))
+ s.render.image_settings.quality=94
+ s.render.filepath=str(root/'build'/('v12-'+scene+'-'+period+'-'+str(res)+'.jpg'))
  b.ops.render.render(write_still=True);print('RESULT',scene,res)
