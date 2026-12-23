@@ -21,7 +21,7 @@ foreach($item in Get-ChildItem -Path assets/*-uhd.jpg){
     } finally {$img.Dispose()}
 }
 $wpf="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/WPF"
-& $compiler "/r:$wpf/WindowsBase.dll" "/r:$wpf/PresentationCore.dll" /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /win32icon:assets/SPECTRE.ico '/out:SPECTRE.exe' /resource:SOURCES.txt,SOURCES.txt "/r:$wpf/WindowsFormsIntegration.dll" "/r:$wpf/PresentationFramework.dll" /r:System.IO.Compression.dll /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll @assets Program.cs Alignment.cs Composite.cs EnvironmentControls.cs Library.cs Weather.cs Presets.cs Photography.cs Artwork.cs Projection.cs Console.cs QuickStart.cs DeskView.cs Guide.cs Measurements.cs Scenery.cs Layout.cs Checks.cs
+& $compiler "/r:$wpf/WindowsBase.dll" "/r:$wpf/PresentationCore.dll" /codepage:65001 /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /win32icon:assets/SPECTRE.ico '/out:SPECTRE.exe' /resource:SOURCES.txt,SOURCES.txt "/r:$wpf/WindowsFormsIntegration.dll" "/r:$wpf/PresentationFramework.dll" /r:System.IO.Compression.dll /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll @assets Program.cs Updates.cs Support.cs Recovery.cs PerfChecks.cs Alignment.cs Composite.cs EnvironmentControls.cs Library.cs Weather.cs Presets.cs Photography.cs Artwork.cs Projection.cs Console.cs QuickStart.cs DeskView.cs Guide.cs Measurements.cs Scenery.cs Layout.cs Checks.cs
 if($LASTEXITCODE){throw "Compile failed ($LASTEXITCODE)"}
 if($Test){
     $p=Start-Process -FilePath "$PSScriptRoot\SPECTRE.exe" -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait

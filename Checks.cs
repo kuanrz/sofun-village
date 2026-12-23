@@ -43,6 +43,11 @@ static class Checks {
         Check(Desk.AlignmentResult(39.37008,"39.37","39.37",out report),"inch ruler");
         SheetSnap(d.AlignmentSheet(Room.Parse(new[]{"4","2.25","5","100","0","0","1000","1000","0","0"},0,0),new Rectangle(0,0,1920,1080),1,true),"alignment");
         SheetSnap(d.EnvironmentSheet(),"environment");
+        SheetSnap(d.SceneGallery(),"gallery");
+        SheetSnap(d.SupportSheet(),"tools");
+        SheetSnap(d.TourSheet(),"tour");
+        Check(!d.Report().Contains(temp) && d.Report().Contains("Main display"),"offline diagnostics");
+        Check(Releases.Compare("v0.10.1").Contains("available") && Releases.Compare("v0.9.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
         var live=d.live;
         d.volume=24;d.drifting=true;d.SavePreset("Rain room");
         Check(d.Star("Rain room"),"favourite enabled");
@@ -52,6 +57,8 @@ static class Checks {
         Check(collision,"rename cannot replace existing preset");
         d.CopyNamed("Evening","Evening copy",true);
         var folder=Path.Combine(Path.GetDirectoryName(temp),"presets");
+            foreach(var location in new[]{Path.Combine(folder,"recovery"),Recovery.Folder(temp)})
+                if(Directory.Exists(location))Directory.Delete(location,true);
         Check(!File.Exists(Path.Combine(folder,"p-Evening.txt")) && File.Exists(Path.Combine(folder,"p-Evening copy.txt")),"rename");
         d.SavePreset("Rain room");
         Check(File.ReadAllLines(Path.Combine(folder,"p-Rain room.txt"))[32]=="1","favourite survives save");
@@ -80,6 +87,7 @@ static class Checks {
         }finally{File.Delete(path);}
         bool gpu=WeatherVisual.Available;
         string score=Desk.Benchmark(gpu,new Size(1920,1080));
+        d.performance=score;SheetSnap(d.EnvironmentSheet(),"environment-result");
         Check(score.Contains("ms/frame"),"startup test");
         using(var b=new Bitmap(640,360,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)){
             using(var g=Graphics.FromImage(b))Projection.Paint(g,b.Size,d.draft.Frame,false,0,1,null,false);
@@ -190,6 +198,11 @@ static class Checks {
         Directory.CreateDirectory("build");
         string temp=Path.Combine(Path.GetTempPath(),"sv-"+Guid.NewGuid().ToString("N"),"test.txt");
         try{
+            PerfChecks.Run();
+            Check(Desk.Adapt(1,"Eco suggested",true)==0 && Desk.Adapt(0,"Still suggested",true)==2 &&
+                Desk.Adapt(1,"Still suggested",false)==1 && Desk.Adapt(2,"Full motion suggested",true)==2,"automatic effects limits");
+            RecoveryChecks.Run(Path.Combine(Path.GetDirectoryName(temp),"isolated","history.txt"));
+            Directory.Delete(Path.Combine(Path.GetDirectoryName(temp),"isolated"));
             var size=Room.Diagonal(100,16,9,true);
             Check(Close(size[0],2.2138)&&Close(size[1],1.24526),"inches");
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
@@ -199,22 +212,33 @@ static class Checks {
                 using(var image=Image.FromStream(stream))
                     Check(image.Size==new Size(5376,3024),"native source "+name);
             }
+            var cameraRows=new List<string>();
             foreach(int scene in new[]{8,9,10,17,18,19,20,21,22,23,24}){
                 foreach(int distance in new[]{25,100,200,300}){
                     var r=Room.Parse(new[]{"4","2.25","5",distance.ToString(),"0","0","455","1145","0","0"},scene,6);
                     r.Arrange(new[]{"4","0","1","0.45","0","0","0"});
                     var b=r.Bounds(3840,2160);
+                    foreach(var pose in new[]{new[]{5.0,0,0},new[]{6.25,.18,.09},new[]{4.8,-.14,-.08}}){
+                        var testRoom=(Room)Room.Parse(new[]{"4","2.25","5",distance.ToString(),"0","0","455","1145","0","0"},scene,6);
+                        testRoom.Eye=pose[0];testRoom.X=pose[1];testRoom.Y=pose[2];
+                        testRoom.Arrange(new[]{"4","0","1","0.45","0","0","0"});
+                        var box=testRoom.Bounds(3840,2160);var rect=AdaptiveScene.Frame(testRoom,3840,2160);
+                        cameraRows.Add(string.Join(",",new double[]{scene,distance,pose[0],pose[1],pose[2],box.Left,box.Top,box.Width,box.Height,rect.X,rect.Y,rect.Width,rect.Height}.Select(k=>k.ToString("R",System.Globalization.CultureInfo.InvariantCulture))));
+                        Check(Math.Abs(rect.Top+rect.Height*testRoom.Camera.Horizon-2160*(.5-testRoom.Y/2.25))<.002 &&
+                            Math.Abs(rect.Left+rect.Width*.5-3840*(.5+testRoom.X/4))<.002,"vanishing point "+scene);
+                    }
                     double focal=3840*5.0/4;
                     Check(Math.Abs(b.Height-1.145*focal/distance)<.001 &&
-                        Math.Abs(b.Bottom-(2160*r.Camera.Horizon+r.Camera.Elevation*focal/distance))<.001 &&
+                        Math.Abs(b.Bottom-(1080+r.Camera.Elevation*focal/distance))<.001 &&
                         Math.Abs(AdaptiveScene.Zoom(r)*r.Camera.Lens*3840/36-focal)<.001,
                         "camera and ground projection "+scene+" at "+distance);
                     if(scene==9 && distance==100)Check(Math.Abs(b.Left+b.Width/2-1632)<.001 &&
-                        Math.Abs(b.Bottom-1069.44)<.001,"100 m Blender reference");
+                        Math.Abs(b.Bottom-1155.84)<.001,"100 m Blender reference");
                     r.Weather=1;r.RainIntensity=50;
                     Check(r.HasWeather==(scene==9 || scene==10 || scene==19 || scene==20 || scene==22 || scene==23),"weather exposure "+scene);
                 }
             }
+            File.WriteAllLines("build/camera.csv",cameraRows);
             foreach(double height in new[]{2.25,3.0}){
                 var r=new Room{Width=4,Height=height,Eye=5,Pattern=8};
                 Check(Math.Abs(AdaptiveScene.Zoom(r)*r.Camera.Lens*Math.Max(r.Width,r.Height*16/9)/36-5)<.001,
@@ -264,12 +288,12 @@ static class Checks {
             using(var d=new Desk(true,temp)){
                 Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==6,"art default");
                 Check(d.Simple && d.live==null && !d.RoomChecked,"guided start stays private");
-                d.SetSimple(false);
+                d.FitView();d.SetSimple(false);
                 var originalRow=d.draft.Frame;
                 float distant=AdaptiveScene.Zoom(originalRow);
                 d.values[3].Text="25";
                 float close=AdaptiveScene.Zoom(d.draft.Frame);
-                Check(close==distant && close==1,"fixed camera across distances");
+                Check(close==distant && close==1.25f,"fixed camera across distances");
                 d.countBox.Text="6";
                 Check(AdaptiveScene.Zoom(d.draft.Frame)==close,"fixed camera across counts");
                 var rightmost=d.draft.Frame.Bounds(1366,768,5);
@@ -418,7 +442,7 @@ static class Checks {
                 d.LoadRoom();d.mode.SelectedIndex=9;d.showObject.Checked=false;
                 d.Go(0);
                 d.body.Parent=null;
-                d.body.CreateControl();
+                d.body.CreateControl();d.SetSimple(true);Snap(d.body,"quick");d.SetSimple(false);
                 d.showObject.Checked=true;
                 d.mode.SelectedIndex=15;d.fixture.SelectedIndex=Images.Reference==null?1:4;
                 Snap(d.body,"desk");
@@ -681,6 +705,8 @@ static class Checks {
         finally{
             if(Directory.Exists(Path.GetDirectoryName(temp)))foreach(var f in Directory.GetFiles(Path.GetDirectoryName(temp),"test.txt.guided*"))File.Delete(f);
             var folder=Path.Combine(Path.GetDirectoryName(temp),"presets");
+            foreach(var location in new[]{Path.Combine(folder,"recovery"),Recovery.Folder(temp)})
+                if(Directory.Exists(location))Directory.Delete(location,true);
             if(Directory.Exists(folder)){
                 foreach(var path in Directory.GetFiles(folder,"p-*.txt*"))File.Delete(path);
                 Directory.Delete(folder);

@@ -35,12 +35,12 @@ def light(pos,target,power,size,kind='AREA'):
  if kind=='AREA':o.data.size=size
  else:o.data.angle=size
 def number(x,y,z,label,sz,m):
- b.ops.object.text_add(location=(x,y,z),rotation=(math.pi/2,0,0));t=b.context.object.data;t.body=label;t.size=sz;t.align_x='CENTER';t.align_y='CENTER';t.materials.append(m)
+ b.ops.object.text_add(location=(x,y,z),rotation=(math.pi/2,0,0));t=b.context.object.data;t.body=label;t.size=sz;t.align_x='CENTER';t.align_y='CENTER';t.materials.append(m);return b.context.object
 def camera(pos,target,lens):
  b.ops.object.camera_add(location=pos);s.camera=b.context.object;s.camera.data.lens=lens;aim(s.camera,target)
 for scene in args[1:]:
  b.ops.wm.read_factory_settings(use_empty=True);s=b.context.scene;random.seed(4)
- s.render.engine='CYCLES';s.cycles.samples=5 if res<1000 else (24 if scene in ("outdoor","reference100") else 14);s.cycles.use_denoising=True;s.cycles.max_bounces=6
+ s.render.engine='CYCLES';s.cycles.samples=5 if res<1000 else (32 if scene in ("outdoor","reference100","indoor") else 18);s.cycles.use_denoising=True;s.cycles.max_bounces=6
  pref=b.context.preferences.addons['cycles'].preferences;pref.compute_device_type='OPTIX';pref.get_devices()
  for dev in pref.devices:dev.use=dev.type=='OPTIX'
  s.cycles.device='GPU'
@@ -54,6 +54,7 @@ for scene in args[1:]:
 
  def view(height,lens,horizon):
   camera((0,0,height),(0,50,height),lens)
+  s.camera.data.clip_end=600
   s.camera.data.shift_y=(horizon-.5)*9/16
  def grain(m,size,strength):
   n=m.node_tree.nodes;link=m.node_tree.links.new;p=n.get("Principled BSDF")
@@ -69,6 +70,7 @@ for scene in args[1:]:
   m.node_tree.links.new(t.outputs[0],m.node_tree.nodes.get("Principled BSDF").inputs['Emission Color']);o.data.materials.append(m)
  if scene in ('rainforest','waterfront','heritage','garden','courtyard','civic','coastal'):
   sys.path.insert(0,str(root))
+  s.cycles.use_adaptive_sampling=True;s.cycles.adaptive_threshold=.032
   import environments
   environments.build(scene,s,view,box,mat,grain,light,backdrop,res)
  elif scene=='indoor':
@@ -103,6 +105,18 @@ for scene in args[1:]:
     box(side*8.85,y+.4,1,.09,.26,.04,ivory)
     box(side*8.88,y,2.59,.09,.58,.19,green)
     for z in [.26,1.96]:box(side*8.865,y-.64,z,.045,.05,.17,metal)
+   # Recessed service channels and individually fastened wall panels.
+   for z in (0.22,2.88,3.04):
+    box(side*8.976,32,z,.047,64,.031,steel,.003)
+   for y in range(4,60,3):
+    for z in (.22,2.88,3.04):box(side*8.942,y,z,.022,.045,.067,black,.003)
+    for j in range(7):box(side*8.98,y+.043*j,3.58,.04,.012,.29,steel)
+   for y in range(3,61,4):
+    box(side*8.33,y,4.31,.51,.97,.075,black,.01)
+    for offset in (-.48,.48):box(side*8.33,y+offset,4.21,.52,.032,.16,steel)
+   for y in range(5,60,5):
+    box(side*8.48,y,.003,.34,.033,.004,ivory)
+    number(side*8.89,y,1.65,str(y),.21,black).rotation_euler.z=-side*math.pi/2
   for y in range(3,60,2):
    box(0,y,4.78,18,.24,1.07,foam,.012).rotation_euler.x=.17
    box(0,y+.086,4.251,18,.253,.042,black,.006)
@@ -133,9 +147,9 @@ for scene in args[1:]:
   s.view_settings.exposure=.13
   grass=mat((.97,1.86,.78),.85,'grass_ground',7)
   if scene in ('outdoor','reference100'):
-   view(1.58,45,.46)
+   view(1.58,36,.5)
    box(0,165,-.15,65,350,.3,grass)
-   backdrop(365,312,41)
+   backdrop(365,396,51)
    bank=mat((.76,1.56,.51),.87,'leafy_grass',6)
    for side in [-1,1]:
     box(side*17.4,165,1.52,12,350,2,bank).rotation_euler.y=-side*.54
@@ -143,8 +157,8 @@ for scene in args[1:]:
    # Tufts use a shared mesh with individually oriented, tapered blades.
    blades=[mat((v*.47,v,v*.14),.9) for v in [.085,.155,.205,.27,.32]]
    verts=[];faces=[];ids=[]
-   for i in range(90000 if res>1000 else 23000):
-    y=6+46*random.random()**2;x=random.uniform(-1,1)*min(12,y*.57)
+   for i in range(144000 if res>1000 else 23000):
+    y=4.4+49*random.random()**2;x=random.uniform(-1,1)*min(12,y*.57)
     z=0
     if i%6==0:
      x=random.choice([-1,1])*random.uniform(12,21);y=random.uniform(18,61)
@@ -186,6 +200,8 @@ for scene in args[1:]:
    trim=mat((.19,.12,.068),.27)
    cream=mat((.76,.67,.51),.44)
    glass=mat((.037,.078,.095),.105)
+   glass.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.43
+   trim.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=.74
    glow=mat((1,.48,.16),emit=6)
    sky=mat((.57,.83,1),emit=2.6)
    box(0,163,-.12,38,345,.24,stone)
@@ -227,6 +243,11 @@ for scene in args[1:]:
    view(1.57,32.15,.547);s.view_settings.exposure=.87;sun.angle=.12
    backdrop(350,184,27)
    box(0,163,-.1,44,345,.2,mat((2.15,2.06,1.96),.82,'asphalt_02',7))
+   for side in [-1,1]:
+    for y in range(4,104,6):
+     x=side*6.0
+     box(x,y,.004,.32,.59,.008,black)
+     for k in range(14):box(x,y-.26+k*.04,.01,.31,.019,.012,metal)
    def avenue_tree(x,y):
     bark=mat((.34,.27,.19),.93,'concrete_wall_004',1.5)
     leaves=[mat((v*.67,v*1.48,v*.25),.84) for v in [.05,.095,.134,.207,.28]]
@@ -304,5 +325,5 @@ for scene in args[1:]:
    inst=b.data.objects.new('section',None);inst.instance_type='COLLECTION';inst.instance_collection=module
    inst.location.y=index*step;s.collection.objects.link(inst)
  s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=98
- s.render.filepath=str(root/'build'/(scene+'-'+str(res)+'.jpg'))
+ s.render.filepath=str(root/'build'/('v09-'+scene+'-'+str(res)+'.jpg'))
  b.ops.render.render(write_still=True);print('RESULT',scene,res)

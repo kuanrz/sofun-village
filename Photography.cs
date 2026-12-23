@@ -126,8 +126,28 @@ static class AdaptiveScene {
     internal static float Zoom(Room r){
         if(r.Framing==1)return 1;
         if(r.Framing==2)return 1.38f;
-        // Match the rendered camera where possible without exceeding native 4K.
-        return (float)Math.Max(1,Math.Min(1.4,RequiredZoom(r)));
+        // The focal length follows the physical viewing distance, independently of object depth.
+        return (float)Math.Min(8,RequiredZoom(r));
+    }
+    internal static RectangleF Frame(Room r,int w,int h){
+        double sw,sh;
+        if(r.Framing==0){
+            // Convert each physical axis separately for non-square projector pixels.
+            double f=Math.Min(36*r.Eye/r.Camera.Lens,8*Math.Max(r.Width,r.Height*16/9));
+            sw=w*f/r.Width;sh=h*f*9/(16*r.Height);
+        }else{
+            sw=Math.Max(w,h*16.0/9)*Zoom(r);sh=sw*9/16;
+        }
+        return new RectangleF((float)(w*(.5+r.X/r.Width)-sw*.5),
+            (float)(h*(.5-r.Y/r.Height)-sh*r.Camera.Horizon),(float)sw,(float)sh);
+    }
+    internal static string Status(Room r){
+        if(r.Framing!=0)return "Manual crop";
+        if(r.SpacingFitted)return "Spacing fitted";
+        var rect=Frame(r,1920,1080);
+        if(Math.Abs(RequiredZoom(r)-Zoom(r))>.001 || r.Range>300 || r.GroundLine>=.995)return "Approx. perspective";
+        if(rect.Left>.5 || rect.Top>.5 || rect.Right<1919.5 || rect.Bottom<1079.5)return "Limited coverage";
+        return "Eye aligned";
     }
     public static void Draw(Graphics g,Bitmap photo,Room r,int w,int h){
         float gap=w;
@@ -135,10 +155,9 @@ static class AdaptiveScene {
             var box=r.Bounds(w,h,i);
             if(i>0)gap=Math.Min(gap,box.Left-r.Bounds(w,h,i-1).Left);
         }
-        float scale=Math.Max(w/(float)photo.Width,h/(float)photo.Height)*Zoom(r);
-        float sh=photo.Height*scale,sw=photo.Width*scale;
+        var rect=Frame(r,w,h);
+        float sw=rect.Width,sh=rect.Height,y=rect.Top;
         var camera=r.Camera;
-        float y=(float)(camera.Horizon*(h-sh));
         // Keep perspective fixed when count, height, distance or manual spacing changes.
         var state=g.Save();
         try{
@@ -146,13 +165,17 @@ static class AdaptiveScene {
             g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
             using(var attr=new ImageAttributes()){
                 attr.SetWrapMode(System.Drawing.Drawing2D.WrapMode.TileFlipXY);
-                g.DrawImage(photo,Rectangle.Round(new RectangleF((w-sw)/2,y,sw,sh)),0,0,photo.Width,photo.Height,GraphicsUnit.Pixel,attr);
+                // Clip before scaling so a tight crop does not allocate an oversized intermediate.
+                var dest=Rectangle.Intersect(new Rectangle(0,0,w,h),Rectangle.Round(rect));
+                if(dest.Width>0 && dest.Height>0)g.DrawImage(photo,dest,
+                    (dest.X-rect.Left)*photo.Width/sw,(dest.Y-y)*photo.Height/sh,
+                    dest.Width*photo.Width/sw,dest.Height*photo.Height/sh,GraphicsUnit.Pixel,attr);
             }
             if(!r.Visible || r.Fixture==0 || r.Fixture==3)return;
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             int row=r.DepthRow;
-            float labelY=y+(.46f-3.82f*45/(20.25f*100*row))*sh;
-            float fontSize=Math.Min(Math.Min(.0165f*sh/row,.068f*h),gap*.48f);
+            float labelY=y+(float)(camera.Horizon-(5.4-camera.Elevation)*camera.Lens/(20.25*100*row))*sh;
+            float fontSize=Math.Min(Math.Min(.0132f*sh/row,.068f*h),gap*.48f);
             using(var font=new Font("Arial",Math.Max(7,fontSize),FontStyle.Bold,GraphicsUnit.Pixel))
             using(var paint=new SolidBrush(Color.FromArgb(208,233,230,212)))
             using(var centre=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center})
@@ -162,7 +185,7 @@ static class AdaptiveScene {
                 for(int i=0;i<r.Count;i++){
                     var b=r.Bounds(w,h,i);
                     float x=b.Left+b.Width/2;
-                    if(r.Pattern==9 && r.Range==row*100 && Math.Abs(x-w/2)+fontSize*.65f<sw*.125f/row && fontSize>=7 && labelY>fontSize/2 && labelY+fontSize/2<b.Top && x>fontSize*.65f && w-x>fontSize*.65f)
+                    if(r.Pattern==9 && r.Range==row*100 && Math.Abs(x-rect.Left-sw/2)+fontSize*.65f<sw*.10f/row && fontSize>=7 && labelY>fontSize/2 && labelY+fontSize/2<b.Top && x>fontSize*.65f && w-x>fontSize*.65f)
                         g.DrawString((i+1).ToString(),font,paint,x,labelY,centre);
                     float width=Math.Min(Math.Min(gap*.85f,2*Math.Min(x,w-x)),b.Width*1.85f);
                     float depth=Math.Min(Math.Min(b.Height*.09f,width*.12f),h-b.Bottom);

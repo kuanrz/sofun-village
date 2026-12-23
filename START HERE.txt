@@ -4,15 +4,16 @@ Simulated Projection Environment for Calibrated Tactical Range Exercises
 Extract all files and open SPECTRE.exe. No installation or internet connection required.
 
 QUICK START
+Use Scenes to compare all eleven rendered views. F1 opens Tools for the walkthrough, diagnostics, setup recovery and updates. Automatic update checks are optional and require GitHub CLI signed in with private repository access. Rollback verifies the original v0.8.0 ZIP and extracts it to a new folder. Open the older version manually.
 1. Press Win + P and choose Extend. In Windows Display settings choose the projector's native resolution. Keep controls on the main display. If the controls are on the projector, Check grid and external fullscreen move them back automatically.
-2. Choose Calibrate. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Enter the measured width and height of the square. Both must be within 2%. Verify edges, stripes and any seams. Try grid rehearses this on one laptop without confirming a projector. Repeat after moving the projector.
+2. Choose Set up. Use Advanced > Calibrate to repeat the measurement. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Enter the measured width and height of the square. Both must be within 2%. Verify edges, stripes and any seams. Try grid rehearses this on one laptop without confirming a projector. Repeat after moving the projector.
 3. Choose a scene, distance and figure count. Start with F11. F5 applies changes, F8 blanks or restores, Esc stops. Without an extended display you can preview on the laptop. Use Advanced for manual controls or multiple projectors.
 4. Room file transfers width, height and viewing distance only. Reset scene keeps measurements. Recheck the grid after importing or reconnecting.
 
 SAVED SETUPS AND EFFECTS
 Open Presets > Preset library to preview, favourite, rename, duplicate or export a setup. Import a .spectre file on another PC and check its grid before use. Matching names get a suffix. Exports include the custom picture or displayed reference crop. Share only with approved recipients. Transfer replacement backgrounds separately. Back up older presets before editing them with this version.
 
-In Advanced > Scene, open Sound, lighting and performance. Sound starts off. Apply to preview, then press F5 to hear it. Blank or Stop silences it. Slow cloud shadows vary outdoor brightness. Still freezes lighting. The first launch tests CPU weather speed and suggests a mode without changing your setup. Full motion can use Windows graphics acceleration where available. Try Eco if movement stutters.
+In Advanced > Scene, open Sound, lighting and performance. Sound starts off. Apply to preview, then press F5 to hear it. Blank or Stop silences it. Slow cloud shadows vary outdoor brightness. Still freezes lighting. The weather test can reduce effects automatically. Turn this off here to keep your chosen mode. Test again after changing laptops. Full motion can use Windows graphics acceleration where available. Try Eco if movement stutters.
 
 ADVANCED
 1. For a second screen, select Extend in Windows (Win + P). Keep the controls on your main display. F11 uses the leftmost extended display automatically or your main screen if it is the only one. Press F11 or Esc to return. Use Screen to select a specific display or span matching displays.
@@ -23,7 +24,7 @@ ADVANCED
 
 Outdoor Auto places figures continuously by distance. The three overhead boards mark 100, 200 and 300 m. Lane numbers appear at those exact distances when space permits. Manual gaps and heights override automatic placement. The four Singapore location photos are scenery only. Select a range or your local photo to show figures.
 
-Auto keeps the viewpoint steady when distance or count changes. It uses the viewing distance and screen width within the available crop. The extended environments simulate depth and are not surveyed facilities. Wide and Close change the background while preserving figure size and placement. Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
+Auto keeps the viewpoint steady when distance or count changes. It uses the viewing distance and screen width and eye offsets. Limited coverage leaves dark margins. Spacing fitted means the row was compressed to stay on screen. The extended environments simulate depth and are not surveyed facilities. Wide and Close change the background while preserving figure size and placement. Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
 
 FIGURES AND ARTWORK
 The square and rectangle are test patterns. Existing profiles retain their saved dimensions.

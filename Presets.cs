@@ -36,7 +36,7 @@ public partial class Desk {
         var tmp=path+Guid.NewGuid().ToString("N")+".tmp";
         try{
             File.WriteAllLines(tmp,lines);
-            if(replace && File.Exists(path))File.Replace(tmp,path,path+".bak");else File.Move(tmp,path);
+            if(replace && File.Exists(path)){if(path.EndsWith(".txt",StringComparison.OrdinalIgnoreCase))Recovery.Preserve(path);File.Replace(tmp,path,path+".bak");}else File.Move(tmp,path);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
     void Remember(){

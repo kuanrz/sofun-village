@@ -32,7 +32,7 @@ public partial class Room {
         }
     }
     static readonly CameraProfile[] cameras={
-        new CameraProfile(.493,1.45,32.15,8.4), new CameraProfile(.46,1.58,45,8),
+        new CameraProfile(.493,1.45,32.15,8.4), new CameraProfile(.5,1.58,36,8),
         new CameraProfile(.547,1.57,32.15,4.6), new CameraProfile(.589,1.64,32.15,5.8),
         new CameraProfile(.60,1.58,32.15,5.0), new CameraProfile(.49,1.58,32.15,5.1),
         new CameraProfile(.55,1.58,32.15,4.2), new CameraProfile(.54,1.58,32.15,5),
@@ -41,12 +41,14 @@ public partial class Room {
     };
     internal CameraProfile Camera {get{return cameras[Pattern>=17?Pattern-14:Pattern-8];}}
     internal int DepthRow {get{return Range<150?1:Range<250?2:3;}}
-    internal float LaneSpan {get{
-        double span=2*Camera.HalfWidth*Eye/(Width*Range);
-        return (float)Math.Min(.92,span);
-    }}
+    internal bool SpacingFitted;
+    double LaneGap(int n){
+        double gap=2*Camera.HalfWidth*Eye/(n*Range);
+        double available=Width-WallW-2*Math.Abs(X+Width*Position/100);
+        return Math.Max(WallW,Math.Min(gap,available/(n-1)));
+    }
     internal double GroundLine {get{
-        return Math.Min(.96,Camera.Horizon+Camera.Elevation*Eye/(Height*Range));
+        return Math.Min(.995,.5-Y/Height+Camera.Elevation*Eye/(Height*Range));
     }}
     public Room Arrange(string[] input){
         int n,spacing,anchor;
@@ -57,7 +59,7 @@ public partial class Room {
             throw new FormatException("Invalid placement mode.");
         var centres=new double[n];var tops=new double[n];
         if(n>1){
-            var gaps=spacing==0?Enumerable.Repeat(SceneLanes?Math.Max(WallW,Width*LaneSpan/n):Width/n,n-1).ToArray():Series(input[2],n-1,"Spacing",spacing==1);
+            var gaps=spacing==0?Enumerable.Repeat(SceneLanes?LaneGap(n):Width/n,n-1).ToArray():Series(input[2],n-1,"Spacing",spacing==1);
             var shoulders=spacing==2?Series(input[3],n,"Shoulder widths",true):new double[n];
             for(int i=1;i<n;i++){
                 double step=gaps[i-1]+(shoulders[i-1]+shoulders[i])/2;
@@ -68,7 +70,7 @@ public partial class Room {
         var heights=anchor==0?new double[n]:Series(input[5],n,"Heights");
         double floor=anchor==1?Series(input[6],1,"Screen bottom")[0]:0;
         double span=centres[n-1];
-        double shift=(Width-span)/2+Width*Position/100;
+        double shift=(Width-span)/2+Width*Position/100+(SceneLanes && spacing==0?X:0);
         if(span+WallW>Width+1e-9)
             throw new FormatException(String.Format("Row needs at least {0:0.###} m of screen width. Available: {1:g} m.",Math.Ceiling((span+WallW)*1000)/1000,Width));
         for(int i=0;i<n;i++){
@@ -79,6 +81,7 @@ public partial class Room {
             if(tops[i]<-1e-9 || tops[i]+WallH>Height+1e-9)
                 throw new FormatException("Figure "+(i+1)+" is outside the lit area. Check height and screen position.");
         }
+        SpacingFitted=SceneLanes && spacing==0 && n>1 && Math.Abs(span-2*Camera.HalfWidth*Eye*(n-1)/(n*Range))>1e-8;
         Centres=centres; Tops=tops;
         return this;
     }

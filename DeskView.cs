@@ -94,7 +94,7 @@ public partial class Desk {
         RefreshDraft();
     }
     public CheckBox showObject=new CheckBox();
-    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),rain.Value.ToString(),fog.Value.ToString(),motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),volume.ToString(),drifting.ToString(),artId}));}
+    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),rain.Value.ToString(),fog.Value.ToString(),motion.SelectedIndex.ToString(),draft.Frame==null?"":draft.Frame.Motion.ToString(),framing.SelectedIndex.ToString(),volume.ToString(),drifting.ToString(),artId}));}
     TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
         return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
     }
@@ -275,7 +275,7 @@ public partial class Desk {
         UI.Text(p,"Output display",20,4,160,22,14,true);
         UI.Action(p,"Refresh",245,0,95,29,ResetRoutes);
         route=UI.Pick(p,"Output display",new[]{"Auto display"},20,34,320);
-        Routes();route.SelectedIndexChanged+=delegate{if(!loading){Stop();RefreshDraft();}};
+        Routes();route.SelectedIndexChanged+=delegate{if(!loading){Stop();RefreshDraft();if(!testing)RunBenchmark(false);}};
         Entry(p,0,"Width (m)","4",20,82,154);Entry(p,1,"Height (m)","2.25",186,82,154);
         UI.Action(p,"Measure screen…",20,150,320,33,delegate{OpenGuide(true);});
         Entry(p,2,"Distance to screen (m)","5",20,197,320);
@@ -346,7 +346,7 @@ public partial class Desk {
         cameraLabel.Top=framing.Top=(effects!=0?294:250)+offset;
         ecoHint.Top=296+offset;
         ecoHint.Visible=adaptive?effects==0:weather.Enabled;
-        ecoHint.Text=photo?"Scenery only. Select Outdoor, Urban or Indoor for figure layouts.":adaptive?(framing.SelectedIndex==0?"Auto fits the scene to distance and layout. Figure scale stays calibrated.":"Framing changes the background only. Figure scale stays calibrated."):"Eco limits rain and keeps fog still. Choose Still on slower laptops.";
+        ecoHint.Text=photo?"Scenery only. Select Outdoor, Urban or Indoor for figure layouts.":adaptive?(framing.SelectedIndex==0?"Auto uses your eye position. Dark borders mark the limits of the rendered view.":"Framing changes the background only. Figure scale stays calibrated."):"Eco limits rain and keeps fog still. Choose Still on slower laptops.";
         UpdateLaneVisibility();
         if(frame!=null && adaptive){
             bool automatic=spacingMode.SelectedIndex==0 && anchorMode.SelectedIndex==0;

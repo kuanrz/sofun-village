@@ -7,10 +7,10 @@ import random
 def build(scene,s,view,box,mat,grain,light,backdrop,res):
  R=random.uniform
  choose=random.choice
- s.cycles.samples=5 if res<1000 else 12
+ s.cycles.samples=5 if res<1000 else 24
  s.cycles.use_denoising=True
  s.cycles.denoising_use_gpu=True
- s.cycles.max_bounces=4
+ s.cycles.max_bounces=6
  s.world.use_nodes=True
  world=s.world.node_tree
  bg=world.nodes.get('Background')
@@ -36,6 +36,10 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
  wood=mat((.78,.39,.16),.48,'grey_plaster',2)
  warm=mat((1,.48,.16),emit=5)
  leaf=mat((.53,1.1,.37),.9,'leafy_grass',4)
+ for metal,metallic in ((brass,.78),(zinc,.69),(coal,.25)):
+  metal.node_tree.nodes.get("Principled BSDF").inputs["Metallic"].default_value=metallic
+ grain(stone,39,.12)
+ grain(wood,26,.095)
  sides=(-1,1)
  def beam(a,b,width,material,depth=0):
   a,b=Vector(a),Vector(b);v=b-a
@@ -43,15 +47,28 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
   obj.rotation_euler=v.to_track_quat('Z','Y').to_euler()
  def deck(radius,finish,step=2):
   box(0,163,-.12,radius*2,345,.24,finish)
+  # Flush drains at the paving edge, recessed grates and small fasteners.
+  edge={"heritage":5.54,"courtyard":5.24,"civic":6.46,"garden":5.52,"rainforest":5.41,"waterfront":5.32,"coastal":5.48}[scene]
+  for side in (-1,1):
+   x=side*edge
+   box(x,40,.001,.105,88,.002,zinc)
+   for y in range(3,83,4):
+    box(x,y,.003,.132,.474,.004,coal)
+    for j in range(12):box(x,y-.212+j*.038,.006,.119,.012,.004,zinc)
   for i in range(1,int(84/step)):box(0,i*step,.0005,radius*2,.009,.001,coal)
   for i in range(1,int(radius/step)+1):
    for side in sides:box(side*i*step,38,.0005,.009,90,.001,coal)
  def railing(x,y1,y2):
   for z in [.18,.44,.69,.93,1.13]:box(x,(y1+y2)/2,z,.082 if z>1 else .024,y2-y1,.062 if z>1 else .025,zinc)
-  for i in range(y1,y2,2):box(x,i,.57,.078,.095,1.14,coal)
+  for i in range(y1,y2,2):
+   box(x,i,.57,.078,.095,1.14,coal,.004)
+   box(x,i,.042,.21,.21,.084,zinc,.008)
+   for a in (-.074,.074):
+    for c in (-.074,.074):box(x+a,i+c,.091,.027,.027,.014,coal)
+   for z in [.18,.44,.69,.93]:box(x,i,z,.098,.117,.059,zinc,.005)
  def sea():
   water=mat((.018,.128,.149),.14)
-  grain(water,.55,1.45)
+  grain(water,1.6,1.65)
   box(0,340,-1.55,2100,1800,.16,water)
  def city():
   windows=[mat((v*.68,v*.91,v*1.16),.18) for v in [.08,.13,.2,.29,.38]]
@@ -63,7 +80,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
    edge=choose([zinc,coal,stone])
    for z in range(2,int(h),3):box(x,y-8.57,z,w,.19,.19,edge)
    for k in range(9):box(x+(k-4)*w/9,y-8.54,h/2,.14,.16,h,edge)
-   for j in range(8):
+   for j in range(32):
     box(x+R(-.4,.4)*w,y-8.64,R(2,h-1),R(.4,2.3),.06,1.23,choose(windows))
    if i%3==0:box(x,y,h+4,.21,.21,8,zinc)
  if scene=='waterfront':
@@ -168,7 +185,7 @@ def build(scene,s,view,box,mat,grain,light,backdrop,res):
      z=i*3.1;dx=x+(i//4%2)*side*3
      box(dx+side*2,y,z+1.5,4.4,13.92,3.1,blue)
      box(dx+side*.92,y,z,5.36,14,.44,pale)
-     for j in range(8):
+     for j in range(32):
       t=y-6.125+j*1.75
       box(dx-side*.25,t,z+1.52,.17,.11,3,pale if j%3==0 else coal)
       if random.random()<.42:box(dx-side*.31,t+.68,z+1.49,.08,1.23,2.85,choose([stone,zinc,pale]))

@@ -85,13 +85,14 @@ public partial class Desk : Form {
         KeyDown+=Shortcut;
         if(!test){
 
-            Shown+=delegate{RunBenchmark(false);};
+            Shown+=delegate{Welcome();};
             SystemEvents.DisplaySettingsChanged+=Changed;
         }
         FormClosed+=delegate{if(!testing)SystemEvents.DisplaySettingsChanged-=Changed; Stop();};
     }
     void Shortcut(object sender,KeyEventArgs e){
-        if(Simple && (e.KeyCode==Keys.F11 || e.KeyCode==Keys.F5)){
+        if(e.KeyCode==Keys.F1)Tools();
+        else if(Simple && (e.KeyCode==Keys.F11 || e.KeyCode==Keys.F5)){
             if(e.KeyCode==Keys.F11 && live!=null)Stop();else StartQuick();
         }
         else if(Simple && e.KeyCode==Keys.Escape)Stop();
@@ -105,7 +106,7 @@ public partial class Desk : Form {
     void Changed(object sender,EventArgs e){
         if(IsHandleCreated && !IsDisposed)BeginInvoke(new Action(ResetRoutes));
     }
-    public void ResetRoutes(){changedDisplay=true;message="Display changed. Check the connection.";Stop();loading=true;Routes();loading=false;RefreshDraft();notice.Text="Check display";if(quick!=null)SetSimple(true);}
+    public void ResetRoutes(){changedDisplay=true;message="Display changed. Check the connection.";Stop();loading=true;Routes();loading=false;RefreshDraft();notice.Text="Check display";if(quick!=null)SetSimple(true);if(!testing)RunBenchmark(false);}
     void Routes(){
         route.Items.Clear();routes.Clear();
         route.Items.Add("Auto  ·  F11 uses external if available");routes.Add(new Screen[0]);
@@ -139,7 +140,7 @@ public partial class Desk : Form {
                 r.Arrange(Placement());DescribeLayout(r);
             }
             if(r.Pattern==11)r.Local=Scenery.Local();
-            r.Framing=framing.SelectedIndex;r.Light=light.SelectedIndex;r.Motion=motion.SelectedIndex;
+            r.Framing=framing.SelectedIndex;r.Light=light.SelectedIndex;r.Motion=Adapt(motion.SelectedIndex,performance,!testing && autoQuality);
             r.Volume=volume;r.CloudsMoving=drifting;
             r.Weather=weather.SelectedIndex;r.RainIntensity=rain.Value;r.FogIntensity=fog.Value;
             r.Artwork=ArtworkFor(r.Fixture);

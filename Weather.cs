@@ -58,7 +58,8 @@ static class Atmosphere {
         if(layers==null)layers=new[]{new Mist(),new Mist()};
         int key=night?-level:level;
         int period=Math.Min(w,2*h),height=(int)Math.Ceiling(h*1.06);
-        bool cache=period*(long)height<=2600000;
+        long pixels=period*(long)height;
+        bool cache=pixels<=2600000 || (pixels<=9000000 && Photography.FreeMB()>768);
         var layer=layers.FirstOrDefault(m=>m.Level==key && (!cache || (m.Scaled!=null && m.Scaled.Width==period && m.Scaled.Height==height))) ?? layers[1];
         if(layer!=layers[0]){layers[1]=layers[0];layers[0]=layer;}
         if(layer.Level!=key){

@@ -5,6 +5,36 @@ using System.IO;
 using System.Media;
 using System.Windows.Forms;
 
+static class WeatherPerformance {
+    internal static string Recommend(double milliseconds,bool hardware){
+        if(milliseconds>=80)return "Still";
+        if(milliseconds>=33 || !hardware)return "Eco";
+        return "Full motion";
+    }
+    internal static string Suggested(string text){
+        foreach(string mode in new[]{"Full motion","Still","Eco"})
+            if(text!=null && text.StartsWith(mode+" suggested",StringComparison.Ordinal))return mode;
+        return "Eco";
+    }
+    internal static double MeasureSoftware(int width,int height){
+        if(width<2 || height<2 || width>3840 || height>2160)throw new ArgumentOutOfRangeException();
+        var room=new Room{Pattern=9,Weather=3,Motion=1,RainIntensity=100,FogIntensity=100};
+        using(var bitmap=new Bitmap(width,height))
+        using(var graphics=Graphics.FromImage(bitmap)){
+            try{
+                for(int i=0;i<2;i++)Atmosphere.Draw(graphics,room,width,height,i);
+                var timer=Stopwatch.StartNew();
+                for(int i=2;i<5;i++){
+                    graphics.Clear(Color.DarkGray);
+                    Atmosphere.Draw(graphics,room,width,height,i);
+                    graphics.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
+                }
+                return timer.Elapsed.TotalMilliseconds/3;
+            }finally{Atmosphere.ClearFog();}
+        }
+    }
+}
+
 public partial class Room {
     public int Volume;
     public bool CloudsMoving;
@@ -42,7 +72,7 @@ public partial class Desk {
     internal int volume;
     internal bool drifting;
     SoundPlayer ambient;
-    string performance="Measuring weather performance…";
+    internal string performance="Measuring weather performance…";
     void Quiet(){
         if(ambient==null)return;
         var stream=ambient.Stream;
@@ -58,59 +88,86 @@ public partial class Desk {
         }catch(Exception){Quiet();notice.Text="Sound unavailable";}
     }
     internal static string Benchmark(bool gpu,Size size){
-        int w=Math.Max(2,Math.Min(960,size.Width)),h=Math.Max(2,Math.Min(540,size.Height));
-        var r=new Room{Pattern=9,Weather=3,Motion=1};
-        using(var b=new Bitmap(w,h))
-        using(var g=Graphics.FromImage(b)){
-            try{
-                var timer=new Stopwatch();
-                for(int i=0;i<6;i++){
-                    g.Clear(Color.DarkGray);
-                    Atmosphere.Draw(g,r,w,h,i);g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
-                    if(i==0)timer.Start();
-                }
-                double ms=timer.Elapsed.TotalMilliseconds/5;
-                double estimate=ms*size.Width*size.Height/(w*h);
-                string suggested=estimate>180?"Still":gpu && Environment.ProcessorCount>4 && estimate<45?"Full motion":"Eco";
-                return suggested+" suggested   ·   "+(gpu?"GPU eligible":"Software")+"\n"+w+" × "+h+" CPU test   ·   "+ms.ToString("0.0")+" ms/frame";
-            }finally{Atmosphere.ClearFog();}
-        }
+        int w=Math.Max(2,Math.Min(3840,size.Width)),h=Math.Max(2,Math.Min(2160,size.Height));
+        double ms=WeatherPerformance.MeasureSoftware(w,h);
+        string suggested=WeatherPerformance.Recommend(ms,gpu);
+        return suggested+" suggested   ·   "+(gpu?"GPU eligible":"Software")+"\n"+w+" × "+h+" CPU test   ·   "+ms.ToString("0.0")+" ms/frame";
+    }
+    bool autoQuality=true;
+    int testGeneration;
+    internal static int Adapt(int requested,string score,bool automatic){
+        if(!automatic || requested==2)return requested;
+        string mode=WeatherPerformance.Suggested(score);
+        if(mode=="Still")return 2;
+        return mode=="Eco"?0:requested;
     }
     internal void RunBenchmark(bool repeat){
         string path=file+".performance";
         bool gpu=WeatherVisual.Available;
-        var size=AutoDisplay().Size;
-        string key="v2 "+size+" "+Environment.ProcessorCount+" "+gpu;
+        int generation=++testGeneration;
+        autoQuality=!File.Exists(file+".manual");
+        var selected=routes[route.SelectedIndex];
+        var size=selected.Length==0?AutoDisplay().Size:selected[0].Bounds.Size;
+        string key="v3 "+size+" "+Environment.ProcessorCount+" "+gpu;
         try{
             if(!repeat && File.Exists(path)){
                 var a=File.ReadAllLines(path);
-                if(a.Length==3 && a[0]==key){performance=a[1]+"\n"+a[2];return;}
+                if(a.Length==3 && a[0]==key){performance=a[1]+"\n"+a[2];RefreshDraft();return;}
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
         performance="Measuring weather performance…";
         System.Threading.Tasks.Task.Factory.StartNew(()=>Benchmark(gpu,size)).ContinueWith(job=>{
+            if(IsDisposed || generation!=testGeneration)return;
             if(job.IsFaulted){performance="Test unavailable. Try Eco.";return;}
-            performance=job.Result;
+            performance=job.Result;RefreshDraft();
             try{WriteProfile(path,new[]{key,performance});}catch(IOException){}catch(UnauthorizedAccessException){}
         },System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
     }
     internal Form EnvironmentSheet(){
-        var form=Sheet("Sound, lighting and performance",446,392);
-        UI.Text(form,"Ambient sound",22,16,330,32,18,true);
-        var level=UI.Text(form,"",350,16,74,32,15,true);
-        var slider=UI.Add(form,new TrackBar{BackColor=UI.PanelColor,Minimum=0,Maximum=100,TickStyle=TickStyle.None,Value=volume,AccessibleName="Ambient volume"},18,56,408,40);
-        Action update=delegate{level.Text=slider.Value==0?"Off":slider.Value+"%";};update();
-        slider.ValueChanged+=delegate{update();};
-        UI.Text(form,"Plays on output only. Blank or Stop silences audio.",22,95,400,26);
-        var clouds=UI.Add(form,new CheckBox{Text="Slow cloud shadows",Checked=drifting,ForeColor=UI.Ink,Font=UI.Type(15,true)},22,137,390,30);
-        UI.Text(form,"Outdoor scenes only. Still pauses lighting changes.",22,168,400,25);
-        var score=UI.Text(form,performance,22,212,400,51,14,true);
-        var timer=new Timer{Interval=300};
-        timer.Tick+=delegate{score.Text=performance;if(!performance.StartsWith("Measuring"))timer.Stop();};
-        form.Disposed+=delegate{timer.Dispose();};timer.Start();
-        UI.Action(form,"Run performance test",22,267,202,36,delegate{if(!performance.StartsWith("Measuring")){RunBenchmark(true);timer.Start();}});
-        form.CancelButton=UI.Action(form,"Cancel",132,329,112,40,delegate{form.Close();});
-        form.AcceptButton=UI.Action(form,"Apply to preview",254,329,170,40,delegate{volume=slider.Value;drifting=clouds.Checked;RefreshDraft();form.Close();},true);
+        var form=Sheet("Sound, lighting and performance",552,532);
+        form.AutoScaleMode=AutoScaleMode.None;
+        var banner=UI.Add(form,new Panel{BackColor=UI.Surface},0,0,552,72);
+        UI.Text(banner,"Environment",24,4,300,41,23,true);
+        UI.Text(banner,"Sound, light and rendering quality",25,41,349,23,14);
+        UI.Text(form,"Ambient sound",24,87,330,30,17,true);
+        var level=UI.Text(form,"",419,87,104,30,16,true);
+        level.ForeColor=UI.Green;level.TextAlign=ContentAlignment.MiddleRight;
+        var slider=UI.Add(form,new TrackBar{AutoSize=false,BackColor=UI.PanelColor,Minimum=0,Maximum=100,
+            TickStyle=TickStyle.None,Value=volume,AccessibleName="Ambient volume"},16,122,520,32);
+        banner.Paint+=delegate(object o,PaintEventArgs e){
+            for(int i=0;i<36;i++){
+                int half=(int)(3+19*Math.Pow(Math.Sin(i*.24),2)*(.58+.42*Math.Cos(i*1.47)));
+                using(var pen=new Pen(i*100<slider.Value*36?UI.Green:UI.Line,2))
+                    e.Graphics.DrawLine(pen,384+i*4,36-half,384+i*4,36+half);
+            }
+        };
+        Action update=delegate{level.Text=slider.Value==0?"Off":slider.Value+"%";banner.Invalidate();};
+        update();slider.ValueChanged+=delegate{update();};
+        UI.Text(form,"Audio plays during projection. Blank and Stop mute it.",24,154,504,24);
+        UI.Add(form,new Panel{BackColor=UI.Line},24,192,504,1);
+        var clouds=UI.Add(form,new CheckBox{Text="Slow cloud shadows",Checked=drifting,ForeColor=UI.Ink,Font=UI.Type(16,true)},24,201,500,32);
+        UI.Text(form,"Outdoor scenes only. Still mode pauses lighting changes.",24,233,504,24);
+        var card=UI.Add(form,new Panel{BackColor=UI.Surface},24,273,504,119);
+        UI.Text(card,"WEATHER PERFORMANCE",16,6,325,28,13,true).ForeColor=UI.Green;
+        var score=UI.Text(card,"",16,36,355,72,14,true);
+        var test=UI.Action(card,"Test again",375,39,114,40,delegate{RunBenchmark(true);});
+        Action sync=delegate{
+            score.Text=performance.Replace("\r","").Replace("\n","\r\n");
+            test.Enabled=!performance.StartsWith("Measuring") && live==null;
+        };
+        var timer=new Timer{Interval=350};
+        timer.Tick+=delegate{sync();};form.Disposed+=delegate{timer.Dispose();};sync();timer.Start();
+        var adapt=UI.Add(form,new CheckBox{Text="Automatically reduce effects on slower displays",Checked=autoQuality,
+            Font=UI.Type(15),ForeColor=UI.Ink},24,400,506,36);
+        UI.Add(form,new Panel{BackColor=UI.Line},24,447,504,1);
+        form.CancelButton=UI.Action(form,"Cancel",211,467,122,42,delegate{form.Close();});
+        form.AcceptButton=UI.Action(form,"Apply to preview",345,467,183,42,delegate{
+            try{
+                if(adapt.Checked)File.Delete(file+".manual");else WriteProfile(file+".manual",new[]{"manual"});
+                autoQuality=adapt.Checked;
+            }catch(Exception ex){MessageBox.Show(form,ex.Message);return;}
+            volume=slider.Value;drifting=clouds.Checked;RefreshDraft();form.Close();
+        },true);
         return form;
     }
 }

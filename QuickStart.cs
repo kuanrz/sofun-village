@@ -6,8 +6,8 @@ using System.Windows.Forms;
 
 public partial class Desk {
     Panel quick;
-    Button switchDesk,checkWall,setupWall,startWall,endWall,defaults,transfer;
-    Label destination,instructions,setupState,summary,quickStatus,quickDetail,quickName;
+    Button galleryButton,switchDesk,checkWall,setupWall,startWall,endWall,defaults,transfer;
+    Label destination,instructions,setupState,summary,quickStatus,quickDetail;
     Button[] quickRanges=new Button[4],quickCounts=new Button[6];
     public bool Simple {get;private set;}
     string checkedRoom="",message="";
@@ -17,7 +17,7 @@ public partial class Desk {
         return route.SelectedIndex+"|"+string.Join("|",Screen.AllScreens.Select(s=>s.DeviceName+s.Bounds.ToString()+s.Primary));
     }
     string RoomKey(){
-        return DisplayKey()+"|"+string.Join("|",Fields().Take(3));
+        return DisplayKey()+"|"+string.Join("|",Fields().Take(3).Concat(Fields().Skip(4).Take(2)));
     }
     internal bool RoomChecked {get{return !changedDisplay && checkedRoom==RoomKey();}}
     internal void ConfirmGrid(){
@@ -30,11 +30,14 @@ public partial class Desk {
         try{if(File.Exists(Receipt))checkedRoom=File.ReadAllText(Receipt).Trim();}catch(IOException){}catch(UnauthorizedAccessException){}
         quick=UI.Add(body,new Panel{BackColor=UI.PanelColor,AutoScroll=true},0,65,368,500);
         switchDesk=UI.Action(head,"Advanced",0,14,126,36,delegate{SetSimple(!Simple);});
-        quickName=UI.Text(head,"QUICK START",196,0,128,64,13,true);quickName.ForeColor=UI.Green;
+        toolsButton=UI.Action(head,"Tools   F1",196,14,116,36,Tools);
+        galleryButton=UI.Action(head,"Scenes",320,14,82,36,delegate{
+            using(var f=SceneGallery())if(f.ShowDialog(this)==DialogResult.OK)ApplyScene((int)f.Tag);
+        });
         destination=UI.Text(quick,"",22,14,328,36,21,true);
         instructions=UI.Text(quick,"",22,53,322,55,14);
         checkWall=UI.Action(quick,"2   Check grid",183,118,153,40,CheckDisplay);
-        setupWall=UI.Action(quick,"1   Calibrate",22,118,153,40,delegate{OpenGuide(false);UpdateQuick();});
+        setupWall=UI.Action(quick,"1   Set up",22,118,153,40,SetupOutput);
         setupState=UI.Text(quick,"",22,162,325,30,13,true);
         UI.Add(quick,new Panel{BackColor=UI.Line},22,199,314,1);
         UI.Text(quick,"Distance (m)",22,208,316,28,15,true);
@@ -64,7 +67,7 @@ public partial class Desk {
     public void SetSimple(bool value){
         Simple=value;
         right.Visible=measureMode.Visible=calibrate.Visible=full.Visible=show.Visible=status.Visible=activeOutput.Visible=!value;
-        quick.Visible=quickStatus.Visible=quickDetail.Visible=startWall.Visible=quickName.Visible=value;
+        quick.Visible=quickStatus.Visible=quickDetail.Visible=startWall.Visible=toolsButton.Visible=value;
         switchDesk.Text=value?"Advanced  ›":"‹  Quick start";
         if(!value)message="";
         FitView();if(!value && draft.Frame!=null)RefreshDraft();else State();
@@ -74,7 +77,9 @@ public partial class Desk {
         quick.Bounds=right.Bounds;
         switchDesk.Left=w-148;
         calibrate.Left=w-284;saveRoom.Left=w-(Simple?266:402);loadRoom.Left=w-(Simple?384:520);
-        notice.Width=Math.Max(0,loadRoom.Left-328);
+        galleryButton.Visible=Simple && loadRoom.Left>=408;
+        notice.Left=galleryButton.Visible?414:320;
+        notice.Width=Math.Max(0,loadRoom.Left-notice.Left-8);
         notice.Visible=notice.Width>50;
         if(!Simple && w<850){measureMode.Width=90;measureMode.Left=184;}
         else{measureMode.Width=109;measureMode.Left=198;}
@@ -99,7 +104,7 @@ public partial class Desk {
         setupState.ForeColor=readyToShow?UI.Green:Color.FromArgb(255,202,125);
         checkWall.Enabled=!multi && live==null && frame!=null;
         checkWall.Text=external?"2   Check grid":"Try grid";
-        setupWall.Enabled=live==null && !multi;
+        setupWall.Enabled=live==null;
         transfer.Enabled=live==null;
         if(chosen.Length>1){instructions.Text="Use Advanced for multi-screen projection.";readyToShow=false;}
         bool editable=AdaptiveScene.Supports(mode.SelectedIndex) && showObject.Checked;
@@ -112,9 +117,7 @@ public partial class Desk {
             UI.Select(quickCounts[i],countBox.Text==numbers[i].ToString());
         }
         summary.Text=editable && frame!=null?Photography.Description(frame.Pattern,(int)Math.Ceiling(target.Width*AdaptiveScene.Zoom(frame)),(int)Math.Ceiling(target.Height*AdaptiveScene.Zoom(frame))):!editable?"Use Reset scene for a standard figure layout.":"Reset keeps room measurements and saved presets.";
-        if(editable && frame!=null && (frame.Framing!=0 || frame.Range>300 ||
-            Math.Abs(AdaptiveScene.RequiredZoom(frame)-AdaptiveScene.Zoom(frame))>.001))
-            summary.Text+=" · Approx. perspective";
+        if(editable && frame!=null)summary.Text+=" · "+AdaptiveScene.Status(frame);
         quickDetail.Width=quickStatus.Width=body.Width-(live==null?240:474);
         quickStatus.Text=live==null?"Preview only":dark?"Screen blanked":published!=Fingerprint()?"Changes pending":outputs[0].Surface.Preview?"Laptop preview":"Showing on screen";
         quickStatus.ForeColor=live!=null && !dark?UI.Green:UI.Ink;

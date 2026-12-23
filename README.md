@@ -2,6 +2,14 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.9.0 · KUA-116
+
+Use Scenes to browse eleven new 5376 × 3024 Cycles renders. F1 opens setup help, diagnostics, automatic backup recovery (up to 12 versions per existing setup), optional private release checks and a separate-folder rollback to the verified v0.8.0 archive. The environment panel measures software weather cost at up to 4K. Automatic effects reduction can be disabled. Large fog layers are cached when memory allows.
+
+Auto uses a fixed camera and places the row at the chosen depth. The screen dimensions, eye position and scene lens determine the crop. A fitted row or limited coverage is indicated in the controls. Manual cropping and replacement art can break alignment. This is a simulation with assumed figure dimensions and modeled environments. Check the physical projection at the intended viewing position.
+
+Local validation runs build.ps1 -Test and then verify_camera.py in Blender. The latter compares 132 exported cases with Blender camera projections across 11 scenes, four distances and three eye positions. It checks the geometry independently of the physical projector. Preview and runtime timing on deployment hardware still need field verification.
+
 ## v0.8 local preview · KUA-115
 
 Quick Start detects extended displays and offers a laptop rehearsal. Check alignment compares both measured sides with a 2% tolerance and asks for edges and seams. Starting a real check invalidates the old confirmation.
