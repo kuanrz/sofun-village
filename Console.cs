@@ -85,6 +85,7 @@ public partial class Desk : Form {
         KeyDown+=Shortcut;
         if(!test){
 
+            Shown+=delegate{RunBenchmark(false);};
             SystemEvents.DisplaySettingsChanged+=Changed;
         }
         FormClosed+=delegate{if(!testing)SystemEvents.DisplaySettingsChanged-=Changed; Stop();};
@@ -139,6 +140,7 @@ public partial class Desk : Form {
             }
             if(r.Pattern==11)r.Local=Scenery.Local();
             r.Framing=framing.SelectedIndex;r.Light=light.SelectedIndex;r.Motion=motion.SelectedIndex;
+            r.Volume=volume;r.CloudsMoving=drifting;
             r.Weather=weather.SelectedIndex;r.RainIntensity=rain.Value;r.FogIntensity=fog.Value;
             r.Artwork=ArtworkFor(r.Fixture);
             if(r.Fixture==5){customWidth=measure.Get(values[6]);customHeight=measure.Get(values[7]);}
@@ -189,6 +191,7 @@ public partial class Desk : Form {
                 o.KeyDown+=Shortcut;
                 o.FormClosed+=delegate{if(!closing)Stop();};
                 o.Resize+=delegate{SyncAnimation();};
+                o.Surface.AllowHardware=!testing;
                 outputs.Add(o);
                 if(!testing)o.Show();
                 if(!preview && !o.FitPixels(targets[i].Bounds)){PixelFailure();return;}
@@ -246,10 +249,12 @@ public partial class Desk : Form {
     }
     public void Toggle(){if(live==null)return;dark=!dark;Apply();}
     void Apply(){
+        Sound();
         foreach(var o in outputs){o.Surface.Frame=dark?null:live;o.Surface.Invalidate();}
         State();
     }
     public void Stop(){
+        Quiet();
         if(closing)return;
         closing=true;
         foreach(var o in outputs){o.Surface.Frame=null;if(!o.IsDisposed)o.Dispose();}

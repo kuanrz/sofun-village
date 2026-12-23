@@ -27,6 +27,106 @@ static class Checks {
             return bytes.ToArray();
         }
     }
+    static void SheetSnap(Form form,string name){
+        using(form){
+            using(var panel=new Panel{BackColor=form.BackColor,Size=form.ClientSize,Font=form.Font,ForeColor=form.ForeColor}){
+                foreach(var c in form.Controls.Cast<Control>().ToArray())panel.Controls.Add(c);
+                panel.CreateControl();panel.PerformLayout();
+                Snap(panel,name);
+            }
+        }
+    }
+    static void CheckUpgrade(Desk d,string temp){
+        string report;
+        Check(Desk.AlignmentResult(100,"98","102",out report),"alignment threshold");
+        Check(!Desk.AlignmentResult(100,"103","100",out report) && !Desk.AlignmentResult(100,"","100",out report),"alignment rejects stretch and missing");
+        Check(Desk.AlignmentResult(39.37008,"39.37","39.37",out report),"inch ruler");
+        SheetSnap(d.AlignmentSheet(Room.Parse(new[]{"4","2.25","5","100","0","0","1000","1000","0","0"},0,0),new Rectangle(0,0,1920,1080),1,true),"alignment");
+        SheetSnap(d.EnvironmentSheet(),"environment");
+        var live=d.live;
+        d.volume=24;d.drifting=true;d.SavePreset("Rain room");
+        Check(d.Star("Rain room"),"favourite enabled");
+        d.CopyNamed("Rain room","Evening",false);
+        bool collision=false;
+        try{d.CopyNamed("Evening","Rain room",true);}catch(IOException){collision=true;}
+        Check(collision,"rename cannot replace existing preset");
+        d.CopyNamed("Evening","Evening copy",true);
+        var folder=Path.Combine(Path.GetDirectoryName(temp),"presets");
+        Check(!File.Exists(Path.Combine(folder,"p-Evening.txt")) && File.Exists(Path.Combine(folder,"p-Evening copy.txt")),"rename");
+        d.SavePreset("Rain room");
+        Check(File.ReadAllLines(Path.Combine(folder,"p-Rain room.txt"))[32]=="1","favourite survives save");
+        var old=File.ReadAllLines(Path.Combine(folder,"p-Rain room.txt")).Take(30).ToArray();
+        old[0]="SV8";old[26]="Legacy";
+        File.WriteAllLines(Path.Combine(folder,"p-Legacy.txt"),old);
+        d.CopyNamed("Legacy","Migrated",false);
+        var upgraded=File.ReadAllLines(Path.Combine(folder,"p-Migrated.txt"));
+        Check(upgraded[0]=="SV9" && upgraded[25]==old[25] && upgraded[29]==old[29] && upgraded.Skip(30).SequenceEqual(new[]{"0","0","0"}),"SV8 weather migration");
+        SheetSnap(d.Library(),"library");
+        Check(d.live==live,"library private");
+        d.volume=0;d.drifting=false;d.LoadPreset("Evening copy");
+        Check(d.draft.Frame.Volume==24 && d.draft.Frame.ChangingLight,"environment saved");
+        var bytes=BackgroundSound.Wave(d.draft.Frame);
+        Check(bytes.Length==44+12*22050*2 && BitConverter.ToInt32(bytes,0)==0x46464952 && bytes.Skip(44).Any(b=>b!=0),"offline ambience");
+        Check(Atmosphere.Shade(d.draft.Frame,0)!=Atmosphere.Shade(d.draft.Frame,4),"lighting moves");
+        d.motion.SelectedIndex=2;Check(!d.draft.Frame.Moving,"still freezes clouds");d.motion.SelectedIndex=1;
+        var path=temp+".spectre";
+        try{
+            d.ExportPreset("Rain room",path);
+            Check(d.ImportPreset(path)=="Rain room (2)","non-destructive import");
+            File.WriteAllText(path,"damaged");
+            bool blocked=false;
+            try{d.ImportPreset(path);}catch(InvalidDataException){blocked=true;}
+            Check(blocked && d.live==live,"reject damaged archive");
+        }finally{File.Delete(path);}
+        bool gpu=WeatherVisual.Available;
+        string score=Desk.Benchmark(gpu,new Size(1920,1080));
+        Check(score.Contains("ms/frame"),"startup test");
+        using(var b=new Bitmap(640,360,System.Drawing.Imaging.PixelFormat.Format32bppPArgb)){
+            using(var g=Graphics.FromImage(b))Projection.Paint(g,b.Size,d.draft.Frame,false,0,1,null,false);
+            var visual=new WeatherVisual(b,d.draft.Frame,new Rectangle(0,0,640,360),0,1);
+            var output=new byte[2][];
+            for(int i=0;i<2;i++){
+                visual.Time=i;visual.InvalidateVisual();
+                visual.Measure(new System.Windows.Size(640,360));visual.Arrange(new System.Windows.Rect(0,0,640,360));visual.UpdateLayout();
+                var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(640,360,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(visual);output[i]=new byte[640*360*4];bitmap.CopyPixels(output[i],2560,0);
+                var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using(var f=File.Create("build/composite"+i+".png"))encoder.Save(f);
+            }
+            Check(!output[0].SequenceEqual(output[1]),"retained weather moves");
+        }
+        using(var view=new Canvas{Size=new Size(640,360),AllowHardware=true,Frame=d.draft.Frame})
+        using(var target=new Bitmap(640,360)){
+            view.CreateControl();view.DrawToBitmap(target,view.ClientRectangle);
+            File.WriteAllText("build/benchmark.txt",score+"\nHardware tier "+(System.Windows.Media.RenderCapability.Tier>>16)+" / host "+view.Composited);
+            Check(view.Composited==gpu,"graphics host or fallback");
+            view.Advance(1);view.Frame=null;Check(!view.Composited,"blank releases hardware layer");
+        }
+        d.LoadPreset("Hall A");
+    }
+    static void CheckTransfer(Desk d,string temp){
+        var folder=Path.Combine(Path.GetDirectoryName(temp),"second");
+        var path=temp+".spectre";
+        try{
+            d.SavePreset("Image");d.ExportPreset("Image",path);
+            using(var next=new Desk(true,Path.Combine(folder,"test.txt"))){
+                next.ImportPreset(path);next.LoadPreset("Image");
+                var r=next.draft.Frame;
+                Check(r.Fixture==5 && r.Artwork.GetPixel(5,5).ToArgb()==Color.Orange.ToArgb() && r.ObjectH==700 && next.live==null,"portable picture");
+            }
+        }finally{
+            File.Delete(path);
+            if(Directory.Exists(folder)){
+                foreach(string child in Directory.GetDirectories(folder)){
+                    foreach(string f in Directory.GetFiles(child))File.Delete(f);
+                    Directory.Delete(child);
+                }
+                foreach(string f in Directory.GetFiles(folder))File.Delete(f);
+                Directory.Delete(folder);
+            }
+        }
+    }
     static void WeatherCost(Desk d){
         using(var view=new Canvas{Size=new Size(1920,1080)})
         using(var frame=new Bitmap(1920,1080)){
@@ -122,6 +222,8 @@ static class Checks {
             }
             using(var easy=new Desk(true,temp+".guided")){
                 easy.ConfirmGrid();Check(easy.RoomChecked,"grid saved");
+                Check(easy.BeginAlignment() && !easy.RoomChecked && !File.Exists(temp+".guided.display"),"new alignment clears previous confirmation");
+                easy.ConfirmGrid();
                 string path=temp+".guided.spectre";
                 easy.ExportRoom(path);
                 easy.values[2].Text="7.5";
@@ -527,6 +629,7 @@ static class Checks {
                     restored.LoadPreset("Hall A");Check(Close(restored.draft.Frame.Eye,3.048),"saved setup protected");
                 }
                 d.LoadPreset("Hall A");
+                CheckUpgrade(d,temp);
                 d.mode.SelectedIndex=8;Check(!d.weather.Enabled,"dry indoor");
                 d.mode.SelectedIndex=14;d.Present();var applied=d.live;
                 var input=Path.ChangeExtension(temp,"png");
@@ -543,6 +646,7 @@ static class Checks {
                     d.weather.SelectedIndex=0;d.LoadRoom();
                     Check(d.draft.Frame.Fixture==5 && d.draft.Frame.Weather==3 && d.draft.Frame.Artwork.GetPixel(5,5).ToArgb()==Color.Orange.ToArgb() && d.draft.Frame.Artwork.GetPixel(0,0).A==0,"custom art saved with alpha");
                     Check(Close(d.draft.Frame.WallH,.7*3.048/20) && d.live==applied,"custom picture private and sized");
+                    CheckTransfer(d,temp);
                 }finally{
                     File.Delete(input);
                     string dir=Path.Combine(Path.GetDirectoryName(temp),"pictures");

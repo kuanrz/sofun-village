@@ -27,16 +27,16 @@ public partial class Desk {
         var fields=Fields();
         var positions=Placement();
         Room.Parse(fields,mode.SelectedIndex,fixture.SelectedIndex).Arrange(positions);
-        return new[]{"SV8",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
+        return new[]{"SV9",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
             .Concat(fields).Concat(positions).Concat(new[]{measureMode.SelectedIndex.ToString(),light.SelectedIndex.ToString(),
-                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",rain.Value.ToString(),name,motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),fog.Value.ToString()}).ToArray();
+                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",rain.Value.ToString(),name,motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),fog.Value.ToString(),volume.ToString(),drifting?"1":"0","0"}).ToArray();
     }
-    static void WriteProfile(string path,string[] lines){
+    static void WriteProfile(string path,string[] lines,bool replace=true){
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var tmp=path+Guid.NewGuid().ToString("N")+".tmp";
         try{
             File.WriteAllLines(tmp,lines);
-            if(File.Exists(path))File.Replace(tmp,path,path+".bak");else File.Move(tmp,path);
+            if(replace && File.Exists(path))File.Replace(tmp,path,path+".bak");else File.Move(tmp,path);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
     void Remember(){
@@ -60,6 +60,10 @@ public partial class Desk {
         string path=PresetPath(name);
         if(RefreshDraft()==null)throw new FormatException("Check your measurements before saving.");
         var lines=Snapshot(name);
+        if(File.Exists(path)){
+            var prior=File.ReadAllLines(path);
+            if(prior.Length==33 && prior[0]=="SV9" && prior[32]=="1")lines[32]="1";
+        }
         WriteProfile(path,lines);
         activeName=name;notice.Text=name;
         pending=lines;FlushResume();
@@ -97,26 +101,14 @@ public partial class Desk {
     void ChoosePreset(){
         var menu=new ContextMenuStrip{Font=Font,ShowCheckMargin=true,ShowImageMargin=false};
         menu.Closed+=delegate{BeginInvoke((Action)menu.Dispose);};
+        menu.Items.Add("Preset library…",null,delegate{using(var library=Library())library.ShowDialog(this);});
+        menu.Items.Add("Save as…",null,delegate{SaveAs();});
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Local scenes").Enabled=false;
         for(int i=0;i<Scenes.Length;i++){
             int scene=i;
             menu.Items.Add(Scenes[i],null,delegate{ApplyScene(scene);});
         }
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("My room presets").Enabled=false;
-        menu.Items.Add("Save as…",null,delegate{SaveAs();});
-        try{
-            var names=Directory.Exists(Folder)?Directory.GetFiles(Folder,"p-*.txt").Select(x=>Path.GetFileNameWithoutExtension(x).Substring(2)).OrderBy(x=>x).ToArray():new string[0];
-            menu.Items.Add(new ToolStripSeparator());
-            if(names.Length==0)menu.Items.Add("No saved presets").Enabled=false;
-            foreach(var item in names){
-                string name=item;
-                var button=new ToolStripMenuItem(name.Replace("&","&&")){Checked=name==activeName};
-                button.Click+=delegate{LoadPreset(name);};
-                menu.Items.Add(button);
-            }
-        }catch(IOException){Error("Cannot read the presets folder.");}
-        catch(UnauthorizedAccessException){Error("Cannot read the presets folder.");}
         menu.Show(loadRoom,0,loadRoom.Height);
     }
     public void LoadRoom(){LoadProfile(file,null);}
@@ -126,7 +118,9 @@ public partial class Desk {
             try{
                 var a=File.ReadAllLines(path);
                 bool legacy=a.Length==14 && a[0]=="SV1";
-                bool v8=a.Length==30 && a[0]=="SV8";
+                bool v9=a.Length==33 && a[0]=="SV9";
+                if(v9)Upgrade(a);
+                bool v8=v9 || (a.Length==30 && a[0]=="SV8");
                 bool v7=v8 || (a.Length==29 && a[0]=="SV7");
                 int camera=v7?int.Parse(a[28]):0;
                 if(camera<0 || camera>2)continue;
@@ -153,6 +147,7 @@ public partial class Desk {
                     if(!missing){userPicture=FigureImage(image);artId=a[24];}
                 }
                 loading=true;
+                volume=v9?int.Parse(a[30]):0;drifting=v9 && a[31]=="1";
                 rain.Value=strength;fog.Value=mist;
                 motion.SelectedIndex=animationMode;framing.SelectedIndex=camera;
                 weather.SelectedIndex=v4?int.Parse(a[23]):0;

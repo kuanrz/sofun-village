@@ -5,9 +5,14 @@ Extract all files and open SPECTRE.exe. No installation or internet connection r
 
 QUICK START
 1. Press Win + P and choose Extend. In Windows Display settings choose the projector's native resolution. Keep controls on the main display. If the controls are on the projector, Check grid and external fullscreen move them back automatically.
-2. Choose Calibrate. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Verify the four edges, square size and fine stripes. Confirm only if they match. Repeat after moving the projector.
+2. Choose Calibrate. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Enter the measured width and height of the square. Both must be within 2%. Verify edges, stripes and any seams. Try grid rehearses this on one laptop without confirming a projector. Repeat after moving the projector.
 3. Choose a scene, distance and figure count. Start with F11. F5 applies changes, F8 blanks or restores, Esc stops. Without an extended display you can preview on the laptop. Use Advanced for manual controls or multiple projectors.
 4. Room file transfers width, height and viewing distance only. Reset scene keeps measurements. Recheck the grid after importing or reconnecting.
+
+SAVED SETUPS AND EFFECTS
+Open Presets > Preset library to preview, favourite, rename, duplicate or export a setup. Import a .spectre file on another PC and check its grid before use. Matching names get a suffix. Exports include the custom picture or displayed reference crop. Share only with approved recipients. Transfer replacement backgrounds separately. Back up older presets before editing them with this version.
+
+In Advanced > Scene, open Sound, lighting and performance. Sound starts off. Apply to preview, then press F5 to hear it. Blank or Stop silences it. Slow cloud shadows vary outdoor brightness. Still freezes lighting. The first launch tests CPU weather speed and suggests a mode without changing your setup. Full motion can use Windows graphics acceleration where available. Try Eco if movement stutters.
 
 ADVANCED
 1. For a second screen, select Extend in Windows (Win + P). Keep the controls on your main display. F11 uses the leftmost extended display automatically or your main screen if it is the only one. Press F11 or Esc to return. Use Screen to select a specific display or span matching displays.
@@ -22,7 +27,7 @@ Auto keeps the viewpoint steady when distance or count changes. It uses the view
 
 FIGURES AND ARTWORK
 The square and rectangle are test patterns. Existing profiles retain their saved dimensions.
-Choose Load picture to import a PNG or JPEG up to 32 MB and 16 megapixels. Crop tightly before import. Use a transparent PNG for cutouts. Enter both full-size dimensions including any margins. The image fills those dimensions, so a mismatched aspect ratio stretches it. The app keeps a local copy in %LOCALAPPDATA%\SOFUN Village\pictures. Each preset records the active figure, size, layout, weather and scene. To transfer setups, close the app and copy room.txt and the presets and pictures folders from %LOCALAPPDATA%\SOFUN Village to the same location on the other PC. Back up any existing setups first.
+Choose Load picture to import a PNG or JPEG up to 32 MB and 16 megapixels. Crop tightly before import. Use a transparent PNG for cutouts. Enter both full-size dimensions including any margins. The image fills those dimensions, so a mismatched aspect ratio stretches it. The app keeps a local copy in %LOCALAPPDATA%\SOFUN Village\pictures. Each preset records the active figure, size, layout, weather and scene. Use Export in the preset library to move one setup. Back up any existing setups first.
 
 LARGE DISPLAYS
 Use the display's native resolution. For maximum detail, put an opaque photo in local-packs beside the EXE as scene.png or scene.jpg. Restart and choose Scene > View > Local photo. PNG wins if both exist. Use a photo matching the full output, including both halves of a span. For 8K UHD use 7680 x 4320. The app accepts up to 67 megapixels and 16384 pixels per side. It centre-crops and scales other shapes. Keep private photos local.

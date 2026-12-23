@@ -2,6 +2,16 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.8 local preview · KUA-115
+
+Quick Start detects extended displays and offers a laptop rehearsal. Check alignment compares both measured sides with a 2% tolerance and asks for edges and seams. Starting a real check invalidates the old confirmation.
+
+Presets > Preset library offers a selected preview, favourites, rename, duplication and portable .spectre files. SV9 adds volume, outdoor light variation and favourite status. Older profiles open with those options off. Transport includes a custom picture or the displayed reference crop. Local background replacements stay on the source PC.
+
+Advanced > Scene > Sound, lighting and performance offers optional offline ambience and a repeatable CPU weather test. The first run caches advice without changing motion settings. Full motion can use Windows WPF composition on eligible outputs. Software rendering uses a two-size fog cache. No additional installer is required.
+
+Run build.ps1 -Test for local checks including migration, picture transfer between isolated profiles, renderer motion and audio generation. See build/checks.txt, build/cost.txt and build/benchmark.txt. Physical projection, playback and low-end hardware still need field checks. No GitHub release was published for this checkpoint.
+
 ## Independent weather levels · KUA-114
 
 Advanced > Scene shows both sliders for Rain + fog. Single effects retain the other setting privately. SV8 appends fog to SV7 and keeps rain in the former intensity field. Older setups apply the shared value to both. Eco pauses the timer when only fog remains. See build/mix.png and build/checks.txt for the local preview and restart tests. Physical output remains unverified.

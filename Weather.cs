@@ -12,13 +12,13 @@ public partial class Room {
     public int Rain {get{return (Weather&1)!=0?RainIntensity:0;}}
     public int Fog {get{return (Weather&2)!=0?FogIntensity:0;}}
     public int Motion;
-    public bool Moving {get{return HasWeather && (Motion==1 || (Motion==0 && Rain>0));}}
+    public bool Moving {get{return ChangingLight || (HasWeather && (Motion==1 || (Motion==0 && Rain>0)));}}
     public bool HasWeather {get{return Pattern>=4 && !AdaptiveScene.Covered(Pattern) && (Rain>0 || Fog>0);}}
 }
 
 static class Atmosphere {
     // Periodic noise across the entire wall. Cache a small alpha map, not a screen-sized cloud layer.
-    static Bitmap Clouds(int level,bool night){
+    internal static Bitmap Clouds(int level,bool night){
         const int w=256,h=96;
         var result=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
         var data=new int[w*h];
@@ -45,20 +45,43 @@ static class Atmosphere {
         return result;
     }
     sealed class Mist {
-        public Bitmap Image;
+        public Bitmap Image,Scaled;
         public int Level;
     }
-    static readonly Mist[] layers={new Mist(),new Mist()};
+    [ThreadStatic] static Mist[] layers;
+    internal static void ClearFog(){
+        if(layers==null)return;
+        foreach(var m in layers){if(m.Image!=null)m.Image.Dispose();if(m.Scaled!=null)m.Scaled.Dispose();}
+        layers=null;
+    }
     static void Fog(Graphics g,int w,int h,int level,double time,bool night){
+        if(layers==null)layers=new[]{new Mist(),new Mist()};
         int key=night?-level:level;
-        var layer=layers.FirstOrDefault(m=>m.Level==key) ?? layers[1];
+        int period=Math.Min(w,2*h),height=(int)Math.Ceiling(h*1.06);
+        bool cache=period*(long)height<=2600000;
+        var layer=layers.FirstOrDefault(m=>m.Level==key && (!cache || (m.Scaled!=null && m.Scaled.Width==period && m.Scaled.Height==height))) ?? layers[1];
         if(layer!=layers[0]){layers[1]=layers[0];layers[0]=layer;}
         if(layer.Level!=key){
             if(layer.Image!=null)layer.Image.Dispose();
+            if(layer.Scaled!=null){layer.Scaled.Dispose();layer.Scaled=null;}
             layer.Image=Clouds(level,night);layer.Level=key;
         }
-        int period=Math.Min(w,2*h);
         float drift=(float)((time*h*.037)%period);
+        if(cache){
+            if(layer.Scaled==null || layer.Scaled.Width!=period || layer.Scaled.Height!=height){
+                if(layer.Scaled!=null)layer.Scaled.Dispose();
+                layer.Scaled=new Bitmap(period,height,PixelFormat.Format32bppPArgb);
+                using(var target=Graphics.FromImage(layer.Scaled))
+                using(var tile=new TextureBrush(layer.Image,WrapMode.Tile)){
+                    tile.ScaleTransform(period/256f,height/96f);
+                    target.FillRectangle(tile,0,0,period,height);
+                }
+            }
+            var clip=g.VisibleClipBounds;
+            for(int x=(int)drift-period;x<clip.Right;x+=period)
+                if(x+period>clip.Left)g.DrawImageUnscaled(layer.Scaled,x,(int)(h*(.017*Math.Sin(time*.24)-.03)));
+            return;
+        }
         using(var brush=new TextureBrush(layer.Image,WrapMode.Tile)){
             brush.TranslateTransform(drift,(float)(h*.017*Math.Sin(time*.24))-h*.03f);
             brush.ScaleTransform(period/256f,h*1.06f/96);
@@ -70,7 +93,12 @@ static class Atmosphere {
         var random=new Random(384);
         return Enumerable.Range(0,32000).Select(i=>(float)random.NextDouble()).ToArray();
     }
+    internal static int Shade(Room r,double time){
+        return r.ChangingLight?(int)((r.Light==2?9:21)*(1+.65*Math.Sin(time*.31)+.35*Math.Sin(time*.73))):0;
+    }
     public static void Draw(Graphics g,Room r,int w,int h,double time,bool baseOnly=false,bool rainOnly=false){
+        int shade=baseOnly?0:Shade(r,time);
+        if(shade>0)using(var shadow=new SolidBrush(Color.FromArgb(shade,21,35,54)))g.FillRectangle(shadow,0,0,w,h);
         if(!r.HasWeather)return;
         if(!rainOnly && r.Fog>0)Fog(g,w,h,r.Fog,time,r.Light==2 || r.Pattern==16);
         if(r.Rain==0)return;
@@ -105,10 +133,10 @@ public partial class Desk {
                 if(window==null || !view.Visible || view.Frame==null || !view.Frame.Moving || window.WindowState==FormWindowState.Minimized)continue;
                 if(view==draft && view.Frame.Motion==0 && screens>0)continue;
                 eco &= view.Frame.Motion==0;
-                view.Time=now;
+
                 pixels+=(long)view.Width*view.Height;
                 screens++;
-                view.Refresh();
+                view.Advance(now);
             }
             if(screens==0){animation.Stop();return;}
             int cost=(int)((clock.Elapsed.TotalSeconds-now)*1000);

@@ -97,7 +97,8 @@ public partial class Desk {
         instructions.Text=!external?"Connect the cable. Press Win + P and choose Extend. You can still try scenes here.":multi?"Open Advanced, then Screen. Choose the projector you want to use.":changedDisplay?"Display changed. Check the grid before showing your scene.":RoomChecked?"Select a scene below the preview. Check the grid again if the projector moved.":"Calibrate once for this room. Then check the projected grid with a ruler.";
         setupState.Text=!external?"Laptop only":multi?"Multiple screens detected":target.Width+" × "+target.Height+"    /    "+(RoomChecked?"Grid confirmed":"Grid check needed");
         setupState.ForeColor=readyToShow?UI.Green:Color.FromArgb(255,202,125);
-        checkWall.Enabled=external && !multi && live==null && frame!=null && chosen.Length<=1;
+        checkWall.Enabled=!multi && live==null && frame!=null;
+        checkWall.Text=external?"2   Check grid":"Try grid";
         setupWall.Enabled=live==null && !multi;
         transfer.Enabled=live==null;
         if(chosen.Length>1){instructions.Text="Use Advanced for multi-screen projection.";readyToShow=false;}
@@ -131,7 +132,7 @@ public partial class Desk {
         try{
             fixture.SelectedIndex=6;UpdateFixture();showObject.Checked=true;
             values[3].Text="100";values[8].Text="0";SetPlacement(Room.Defaults);
-            motion.SelectedIndex=0;framing.SelectedIndex=0;rain.Value=fog.Value=55;
+            volume=0;drifting=false;motion.SelectedIndex=0;framing.SelectedIndex=0;rain.Value=fog.Value=55;
         }finally{loading=false;}
         message="";ApplyScene(0);
     }
@@ -148,37 +149,6 @@ public partial class Desk {
         if(!RoomChecked){CheckDisplay();return;}
         Full();
         if(!testing)Activate();
-    }
-    void CheckDisplay(){
-        if(!checkWall.Enabled || testing)return;
-        string key=RoomKey();
-        var selected=routes[route.SelectedIndex];
-        var area=selected.Length==0?AutoDisplay():selected[0].Bounds;
-        if(!PrepareDesk())return;
-        var grid=Room.Parse(Fields(),0,0);
-        using(var screen=new Output(false,0,1){Bounds=area,FormBorderStyle=FormBorderStyle.None,TopMost=true})
-        using(var confirm=new Form{Text="Check display",ClientSize=new Size(480,235),StartPosition=FormStartPosition.CenterParent,
-            FormBorderStyle=FormBorderStyle.FixedDialog,MinimizeBox=false,MaximizeBox=false,BackColor=UI.PanelColor,KeyPreview=true})
-        using(var timeout=new Timer{Interval=60000}){
-            screen.Surface.Frame=grid;
-            UI.Text(confirm,"Check the projector   ·   "+area.Width+" × "+area.Height,22,12,440,40,20,true);
-            UI.Text(confirm,"Check all four edges. Measure the highlighted square against its label. The top right stripes should be distinct up close.\n\nThe grid closes in 60 seconds. Esc or F8 closes it now.",22,54,438,108,15);
-            var cancel=UI.Action(confirm,"Close",22,174,160,42,delegate{confirm.DialogResult=DialogResult.Cancel;});
-            UI.Action(confirm,"Grid matches",264,174,194,42,delegate{confirm.DialogResult=DialogResult.OK;},true);
-            confirm.CancelButton=cancel;
-            confirm.KeyDown+=delegate(object sender,KeyEventArgs e){if(e.KeyCode==Keys.F8)confirm.DialogResult=DialogResult.Cancel;};
-            var deadline=DateTime.UtcNow.AddSeconds(60);
-            timeout.Tick+=delegate{if(key!=RoomKey() || DateTime.UtcNow>=deadline)confirm.DialogResult=DialogResult.Cancel;};
-            screen.Show(this);
-            if(!screen.FitPixels(area)){PixelFailure();return;}
-            timeout.Interval=500;timeout.Start();
-            var result=confirm.ShowDialog(this);
-            timeout.Stop();
-            bool valid=screen.Visible && key==RoomKey();
-            screen.Close();
-            if(result==DialogResult.OK && valid){message="";ConfirmGrid();}
-            else{changedDisplay=true;message="Check the display and calibration, then try again.";UpdateQuick();}
-        }
     }
     internal void ExportRoom(string path){
         if(draft.Frame==null)throw new FormatException("Fix the settings before exporting.");

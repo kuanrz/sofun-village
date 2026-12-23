@@ -94,7 +94,7 @@ public partial class Desk {
         RefreshDraft();
     }
     public CheckBox showObject=new CheckBox();
-    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),rain.Value.ToString(),fog.Value.ToString(),motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),artId}));}
+    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),rain.Value.ToString(),fog.Value.ToString(),motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),volume.ToString(),drifting.ToString(),artId}));}
     TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
         return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
     }
@@ -228,9 +228,10 @@ public partial class Desk {
         ecoHint=UI.Text(p,"Eco limits rain and keeps fog still. Choose Still on slower laptops.",20,288,320,46);
         UI.Action(p,"Choose figures  ›",20,354,154,36,delegate{Go(3);});
         UI.Action(p,"Arrange layout  ›",186,354,154,36,delegate{Go(1);});
-        laneHeading=UI.Text(p,"",20,412,320,22,12,true);
+        UI.Action(p,"Sound, lighting and performance…",20,402,320,36,delegate{using(var form=EnvironmentSheet())form.ShowDialog(this);});
+        laneHeading=UI.Text(p,"",20,450,320,22,12,true);
         laneHeading.ForeColor=UI.Green;
-        laneValue=UI.Text(p,"",20,438,320,42,14);
+        laneValue=UI.Text(p,"",20,476,320,42,14);
         p=pages[3];
         UI.Text(p,"Figure",20,6,142,22,14,true);
         fixture=UI.Pick(p,"Figure",Room.Fixtures,20,31,320);
@@ -282,7 +283,7 @@ public partial class Desk {
         UI.Action(p,"Centre eye",20,342,100,34,delegate{values[4].Text=values[5].Text="0";});
         UI.Action(p,"Wall grid",130,342,100,34,delegate{mode.SelectedIndex=0;});
         UI.Action(p,"Identify",240,342,100,34,delegate{mode.SelectedIndex=3;});
-        UI.Text(p,"Win + P → Extend. Verify the grid with a ruler.",20,380,320,24,13);
+        UI.Action(p,"Check alignment…",20,385,320,36,CheckDisplay);
     }
     public void Go(int index){
         page=index;
@@ -293,7 +294,7 @@ public partial class Desk {
     public void SwitchPanel(){Go(page==1?0:1);}
     void UpdateLaneVisibility(){
         var frame=draft.Frame;
-        laneHeading.Visible=laneValue.Visible=pages[0].Height>=485 && frame!=null && frame.Visible && AdaptiveScene.Supports(frame.Pattern);
+        laneHeading.Visible=laneValue.Visible=pages[0].Height>=520 && frame!=null && frame.Visible && AdaptiveScene.Supports(frame.Pattern);
     }
     void State(){
         bool invalid=draft.Frame==null;

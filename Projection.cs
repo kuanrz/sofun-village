@@ -153,13 +153,13 @@ public static class Projection {
         g.Restore(state);
     }
 }
-public class Canvas : Panel {
+public partial class Canvas : Panel {
     Bitmap still;
     Room frame;
     bool fitted;
     public double Time;
     public int Builds;
-    void ReleaseStill(){if(still!=null){still.Dispose();still=null;}}
+    void ReleaseStill(){ReleaseLayer();if(still!=null){still.Dispose();still=null;}}
     public Room Frame {
         get{return frame;}
         set{if(frame!=value){ReleaseStill();frame=value;}}
@@ -177,6 +177,7 @@ public class Canvas : Panel {
                 using(var g=Graphics.FromImage(still))Projection.Paint(g,ClientSize,Frame,Preview,Index,Count,null,false);
                 Builds++;
             }
+            if(TryComposite())return;
             var state=e.Graphics.Save();
             e.Graphics.CompositingMode=CompositingMode.SourceCopy;
             e.Graphics.DrawImageUnscaled(still,0,0);
