@@ -17,6 +17,16 @@ static class Checks {
             b.Save("build/"+name+".png",ImageFormat.Png);
         }
     }
+    static byte[] WeatherPixels(int mode,int rain,int fog){
+        using(var image=new Bitmap(240,135))
+        using(var g=Graphics.FromImage(image))
+        using(var bytes=new MemoryStream()){
+            g.Clear(Color.DarkGreen);
+            Atmosphere.Draw(g,new Room{Pattern=15,Weather=mode,RainIntensity=rain,FogIntensity=fog,Motion=1},240,135,1.25);
+            image.Save(bytes,ImageFormat.Bmp);
+            return bytes.ToArray();
+        }
+    }
     static void WeatherCost(Desk d){
         using(var view=new Canvas{Size=new Size(1920,1080)})
         using(var frame=new Bitmap(1920,1080)){
@@ -101,7 +111,7 @@ static class Checks {
                         "camera and ground projection "+scene+" at "+distance);
                     if(scene==9 && distance==100)Check(Math.Abs(b.Left+b.Width/2-1632)<.001 &&
                         Math.Abs(b.Bottom-1069.44)<.001,"100 m Blender reference");
-                    r.Weather=1;r.Intensity=50;
+                    r.Weather=1;r.RainIntensity=50;
                     Check(r.HasWeather==(scene==9 || scene==10 || scene==19 || scene==20 || scene==22 || scene==23),"weather exposure "+scene);
                 }
             }
@@ -460,9 +470,9 @@ static class Checks {
                 d.motion.SelectedIndex=1;
                 for(int effect=1;effect<=3;effect++){
                     d.weather.SelectedIndex=effect;
-                    d.intensity.Value=0;
+                    d.rain.Value=d.fog.Value=0;
                     Check(!d.draft.Frame.Moving,"zero intensity");
-                    d.intensity.Value=78;
+                    d.rain.Value=d.fog.Value=78;
                     using(var view=new Canvas{Size=new Size(640,360),Frame=d.draft.Frame})
                     using(var before=new Bitmap(640,360))
                     using(var after=new Bitmap(640,360)){
@@ -482,15 +492,37 @@ static class Checks {
                 File.WriteAllLines(temp,v5);
                 using(var v5Desk=new Desk(true,temp))Check(v5Desk.motion.SelectedIndex==0,"legacy Eco default");
                 File.WriteAllLines(temp,v4);
-                using(var previousDesk=new Desk(true,temp))Check(previousDesk.intensity.Value==55 && Close(previousDesk.draft.Frame.Eye,3.048),"SV4 restart");
+                using(var previousDesk=new Desk(true,temp))Check(previousDesk.rain.Value==55 && previousDesk.fog.Value==55 && Close(previousDesk.draft.Frame.Eye,3.048),"SV4 restart");
                 var priorOutput=d.live;
+                d.rain.Value=92;d.fog.Value=12;
+                Snap(d.body,"mix");
                 d.SavePreset("Hall A");
+                var legacyMix=File.ReadAllLines(temp).Take(29).ToArray();legacyMix[0]="SV7";
+                var oldFile=temp+".legacy";
+                try{
+                    File.WriteAllLines(oldFile,legacyMix);
+                    using(var migrated=new Desk(true,oldFile))Check(migrated.rain.Value==92 && migrated.fog.Value==92,"legacy shared weather");
+                }finally{File.Delete(oldFile);}
+                using(var fresh=new Desk(true,temp))Check(fresh.rain.Value==92 && fresh.fog.Value==12,"restart after named save");
+                Check(WeatherPixels(3,0,12).SequenceEqual(WeatherPixels(2,92,12)),"fog pixels only");
+                Check(WeatherPixels(3,92,0).SequenceEqual(WeatherPixels(1,92,12)),"rain pixels only");
+                Check(WeatherPixels(3,0,0).SequenceEqual(WeatherPixels(0,92,12)),"clear pixels");
+                d.rain.Value=0;
+                Check(d.draft.Frame.Rain==0 && d.draft.Frame.Fog==12 && d.draft.Frame.Moving,"full motion fog alone");
+                d.motion.SelectedIndex=0;
+                Check(!d.draft.Frame.Moving && d.draft.Frame.HasWeather,"eco fog without rain");
+                d.fog.Value=0;d.rain.Value=65;
+                Check(d.draft.Frame.Moving && d.draft.Frame.Fog==0,"combined rain without fog");
+                d.weather.SelectedIndex=2;
+                Check(!d.draft.Frame.HasWeather,"hidden rain inactive");
+                d.weather.SelectedIndex=3;
                 d.values[2].Text="4";d.SavePreset("Hall B");
                 d.LoadPreset("Hall A");
+                Check(d.draft.Frame.Rain==92 && d.draft.Frame.Fog==12,"independent preset levels");
                 Check(Close(d.draft.Frame.Eye,3.048) && d.live==priorOutput,"private recall");
                 d.values[2].Text="4.1";d.values[2].Text="";d.FlushResume();
                 using(var restored=new Desk(true,temp)){
-                    Check(Close(restored.draft.Frame.Eye,4.1) && restored.route.SelectedIndex==0 && restored.intensity.Value==78 && restored.weather.SelectedIndex==3,"resume last valid setup");
+                    Check(Close(restored.draft.Frame.Eye,4.1) && restored.route.SelectedIndex==0 && restored.rain.Value==92 && restored.fog.Value==12 && restored.weather.SelectedIndex==3,"resume last valid setup");
                     restored.LoadPreset("Hall B");Check(Close(restored.draft.Frame.Eye,4),"second preset");
                     restored.LoadPreset("Hall A");Check(Close(restored.draft.Frame.Eye,3.048),"saved setup protected");
                 }

@@ -2,6 +2,10 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## Independent weather levels · KUA-114
+
+Advanced > Scene shows both sliders for Rain + fog. Single effects retain the other setting privately. SV8 appends fog to SV7 and keeps rain in the former intensity field. Older setups apply the shared value to both. Eco pauses the timer when only fog remains. See build/mix.png and build/checks.txt for the local preview and restart tests. Physical output remains unverified.
+
 ## v0.7 local preview · KUA-113
 
 Use the arrows under the preview to browse eleven scenes. The seven new settings use original geometry inspired by Singapore architecture and landscapes. The indoor hall takes visual cues from public MMRC photography. Its extended floor is fictional.

@@ -8,10 +8,12 @@ using System.Windows.Forms;
 using System.Runtime.InteropServices;
 
 public partial class Room {
-    public int Intensity=55;
+    public int RainIntensity=55,FogIntensity=55;
+    public int Rain {get{return (Weather&1)!=0?RainIntensity:0;}}
+    public int Fog {get{return (Weather&2)!=0?FogIntensity:0;}}
     public int Motion;
-    public bool Moving {get{return HasWeather && (Motion==1 || (Motion==0 && Weather!=2));}}
-    public bool HasWeather {get{return Pattern>=4 && !AdaptiveScene.Covered(Pattern) && Weather!=0 && Intensity>0;}}
+    public bool Moving {get{return HasWeather && (Motion==1 || (Motion==0 && Rain>0));}}
+    public bool HasWeather {get{return Pattern>=4 && !AdaptiveScene.Covered(Pattern) && (Rain>0 || Fog>0);}}
 }
 
 static class Atmosphere {
@@ -70,13 +72,13 @@ static class Atmosphere {
     }
     public static void Draw(Graphics g,Room r,int w,int h,double time,bool baseOnly=false,bool rainOnly=false){
         if(!r.HasWeather)return;
-        if(!rainOnly && r.Weather>=2)Fog(g,w,h,r.Intensity,time,r.Light==2 || r.Pattern==16);
-        if(r.Weather==2)return;
-        if(!rainOnly && r.Weather==1)using(var tint=new SolidBrush(Color.FromArgb(r.Intensity*2/3,36,57,76)))g.FillRectangle(tint,0,0,w,h);
+        if(!rainOnly && r.Fog>0)Fog(g,w,h,r.Fog,time,r.Light==2 || r.Pattern==16);
+        if(r.Rain==0)return;
+        if(!rainOnly && r.Fog==0)using(var tint=new SolidBrush(Color.FromArgb(r.Rain*2/3,36,57,76)))g.FillRectangle(tint,0,0,w,h);
         if(baseOnly)return;
-        int n=Math.Min(r.Motion==0?380:8000,Math.Max(1,(int)(r.Intensity*(r.Motion==0?2.2:19.0)*w/h)));
+        int n=Math.Min(r.Motion==0?380:8000,Math.Max(1,(int)(r.Rain*(r.Motion==0?2.2:19.0)*w/h)));
         var bounds=g.VisibleClipBounds;
-        int alpha=(r.Light==2 || r.Pattern==16)?16+r.Intensity/4:36+r.Intensity/2;
+        int alpha=(r.Light==2 || r.Pattern==16)?16+r.Rain/4:36+r.Rain/2;
         using(var rain=new Pen(Color.FromArgb(alpha,211,228,240),Math.Max(.8f,h/1160f))){
             for(int i=0;i<n*4;i+=4){
                 double fall=drops[i]+time*(.54+.64*drops[i+1]);

@@ -27,9 +27,9 @@ public partial class Desk {
         var fields=Fields();
         var positions=Placement();
         Room.Parse(fields,mode.SelectedIndex,fixture.SelectedIndex).Arrange(positions);
-        return new[]{"SV7",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
+        return new[]{"SV8",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
             .Concat(fields).Concat(positions).Concat(new[]{measureMode.SelectedIndex.ToString(),light.SelectedIndex.ToString(),
-                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",intensity.Value.ToString(),name,motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString()}).ToArray();
+                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",rain.Value.ToString(),name,motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),fog.Value.ToString()}).ToArray();
     }
     static void WriteProfile(string path,string[] lines){
         Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -126,7 +126,8 @@ public partial class Desk {
             try{
                 var a=File.ReadAllLines(path);
                 bool legacy=a.Length==14 && a[0]=="SV1";
-                bool v7=a.Length==29 && a[0]=="SV7";
+                bool v8=a.Length==30 && a[0]=="SV8";
+                bool v7=v8 || (a.Length==29 && a[0]=="SV7");
                 int camera=v7?int.Parse(a[28]):0;
                 if(camera<0 || camera>2)continue;
                 bool v6=v7 || (a.Length==28 && a[0]=="SV6");
@@ -134,7 +135,8 @@ public partial class Desk {
                 if(animationMode<0 || animationMode>2)continue;
                 bool v5=v6 || (a.Length==27 && a[0]=="SV5");
                 int strength=v5?int.Parse(a[25]):55;
-                if(strength<0 || strength>100)continue;
+                int mist=v8?int.Parse(a[29]):strength;
+                if(strength<0 || strength>100 || mist<0 || mist>100)continue;
                 bool v4=(v5 || (a.Length==25 && a[0]=="SV4")) && Array.IndexOf(new[]{"0","1","2","3"},a[23])>=0;
                 bool current=(v4 || (a.Length==23 && a[0]=="SV3")) && (a[21]=="0" || a[21]=="1") && (a[22]=="0" || a[22]=="1" || a[22]=="2");
                 if(!legacy && !current && (a.Length!=21 || a[0]!="SV2"))continue;
@@ -151,7 +153,7 @@ public partial class Desk {
                     if(!missing){userPicture=FigureImage(image);artId=a[24];}
                 }
                 loading=true;
-                intensity.Value=strength;
+                rain.Value=strength;fog.Value=mist;
                 motion.SelectedIndex=animationMode;framing.SelectedIndex=camera;
                 weather.SelectedIndex=v4?int.Parse(a[23]):0;
                 measureMode.SelectedIndex=current?int.Parse(a[21]):0;

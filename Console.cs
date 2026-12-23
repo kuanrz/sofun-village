@@ -139,7 +139,7 @@ public partial class Desk : Form {
             }
             if(r.Pattern==11)r.Local=Scenery.Local();
             r.Framing=framing.SelectedIndex;r.Light=light.SelectedIndex;r.Motion=motion.SelectedIndex;
-            r.Weather=weather.SelectedIndex;r.Intensity=intensity.Value;
+            r.Weather=weather.SelectedIndex;r.RainIntensity=rain.Value;r.FogIntensity=fog.Value;
             r.Artwork=ArtworkFor(r.Fixture);
             if(r.Fixture==5){customWidth=measure.Get(values[6]);customHeight=measure.Get(values[7]);}
             r.Visible=showObject.Checked && !Room.PhotoOnly(r.Pattern);

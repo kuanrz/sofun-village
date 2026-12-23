@@ -73,8 +73,20 @@ public partial class Desk {
     public Choice light,measureMode,weather,motion,framing;
     Label cameraLabel,ecoHint;
     Button[] figureKeys=new Button[5];
-    public TrackBar intensity;
-    Label intensityText;
+    public TrackBar rain,fog;
+    Label rainText,fogText;
+    TrackBar WeatherSlider(Control p,string name){
+        var slider=UI.Add(p,new TrackBar{BackColor=UI.PanelColor,Minimum=0,Maximum=100,Value=55,TickStyle=TickStyle.None,SmallChange=1,LargeChange=10,AccessibleName=name+" intensity (%)",AutoSize=false},20,260,152,30);
+        slider.ValueChanged+=delegate{RefreshDraft();};
+        return slider;
+    }
+    void SetWeatherSlider(TrackBar slider,Label label,string name,bool enabled,int x,int width){
+        slider.Visible=label.Visible=enabled;
+        if(!enabled)return;
+        label.Text=name+"   "+slider.Value+"%";
+        label.Left=slider.Left=x;
+        slider.Width=width;
+    }
     public Measurements measure=new Measurements();
     void ChangeUnits(){
         bool was=loading;loading=true;
@@ -82,7 +94,7 @@ public partial class Desk {
         RefreshDraft();
     }
     public CheckBox showObject=new CheckBox();
-    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),intensity.Value.ToString(),motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),artId}));}
+    string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),rain.Value.ToString(),fog.Value.ToString(),motion.SelectedIndex.ToString(),framing.SelectedIndex.ToString(),artId}));}
     TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
         return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
     }
@@ -206,9 +218,10 @@ public partial class Desk {
         UI.Text(p,"Weather",224,169,116,22,14,true);
         weather=UI.Pick(p,"Weather",new[]{"Clear","Rain","Fog","Rain + fog"},224,194,116);
         weather.SelectedIndexChanged+=delegate{RefreshDraft();};
-        intensityText=UI.Text(p,"",20,240,120,42,14,true);
-        intensity=UI.Add(p,new TrackBar{BackColor=UI.PanelColor,Minimum=0,Maximum=100,Value=55,TickStyle=TickStyle.None,SmallChange=1,LargeChange=10,AccessibleName="Weather intensity (%)",AutoSize=false},136,250,204,32);
-        intensity.ValueChanged+=delegate{RefreshDraft();};
+        rainText=UI.Text(p,"",20,235,152,23,14,true);
+        rain=WeatherSlider(p,"Rain");
+        fogText=UI.Text(p,"",188,235,152,23,14,true);
+        fog=WeatherSlider(p,"Fog");
         cameraLabel=UI.Text(p,"Scene framing",20,294,152,36,14,true);
         framing=UI.Pick(p,"Scene framing",new[]{"Auto","Wide","Close"},176,294,164);
         framing.SelectedIndexChanged+=delegate{RefreshDraft();};
@@ -321,15 +334,17 @@ public partial class Desk {
         light.Text=mode.SelectedIndex==16?"Night":light.Items[light.SelectedIndex];
         weather.Enabled=mode.SelectedIndex>=4 && !AdaptiveScene.Covered(mode.SelectedIndex);
         weather.Text=weather.Enabled?weather.Items[weather.SelectedIndex]:"Off";
-        intensity.Visible=intensityText.Visible=weather.Enabled && weather.SelectedIndex!=0;
-        intensityText.Text="Intensity   "+intensity.Value+"%";
+        int effects=weather.Enabled?weather.SelectedIndex:0;
+        int width=effects==3?152:320;
+        SetWeatherSlider(rain,rainText,"Rain",(effects&1)!=0,20,width);
+        SetWeatherSlider(fog,fogText,"Fog",(effects&2)!=0,effects==3?188:20,width);
         motion.Enabled=weather.Enabled;
         bool adaptive=AdaptiveScene.Supports(mode.SelectedIndex);
         cameraLabel.Visible=framing.Visible=adaptive;
         int offset=pages[0].AutoScrollPosition.Y;
-        cameraLabel.Top=framing.Top=(intensity.Visible?294:250)+offset;
+        cameraLabel.Top=framing.Top=(effects!=0?294:250)+offset;
         ecoHint.Top=296+offset;
-        ecoHint.Visible=adaptive?!intensity.Visible:weather.Enabled;
+        ecoHint.Visible=adaptive?effects==0:weather.Enabled;
         ecoHint.Text=photo?"Scenery only. Select Outdoor, Urban or Indoor for figure layouts.":adaptive?(framing.SelectedIndex==0?"Auto fits the scene to distance and layout. Figure scale stays calibrated.":"Framing changes the background only. Figure scale stays calibrated."):"Eco limits rain and keeps fog still. Choose Still on slower laptops.";
         UpdateLaneVisibility();
         if(frame!=null && adaptive){

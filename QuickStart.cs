@@ -131,7 +131,7 @@ public partial class Desk {
         try{
             fixture.SelectedIndex=6;UpdateFixture();showObject.Checked=true;
             values[3].Text="100";values[8].Text="0";SetPlacement(Room.Defaults);
-            motion.SelectedIndex=0;framing.SelectedIndex=0;intensity.Value=55;
+            motion.SelectedIndex=0;framing.SelectedIndex=0;rain.Value=fog.Value=55;
         }finally{loading=false;}
         message="";ApplyScene(0);
     }
