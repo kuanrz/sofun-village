@@ -2,6 +2,18 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.3.0 · KUA-107
+
+Build with `./build.ps1 -Test`. Start with [the operator guide](START%20HERE.txt). The current build uses WinForms, offline 4K Blender backdrops, separate calibrated overlays and the supplied figure sheet. Older milestone notes below describe previous versions.
+
+The UI review covered startup, output routing, Scene, Figures, Layout, Screen, calibration, error states, saved setups and keyboard controls. A single private preview opens. F11 shows the automatic destination, F5 applies edits, and F8 keeps blank and restore within reach. The new Figures tab separates sizing and imports from weather. SV6 adds animation mode. Older profiles start in Eco. See build/figures.png, compact.png, line.png and review.png after self-test.
+
+The one-line method uses half the first output width rounded down in pixels. Recheck the grid after zoom, keystone, resolution or display changes. The outdoor view follows the visible baffles, white numbering and earth banks around [13:27](https://www.youtube.com/watch?v=npfi0QVHBlw&t=807s). All three sets are approximations. See [sources and limitations](SOURCES.txt).
+
+Weather timing in build/cost.txt compares 15 warmed 1080p DrawToBitmap frames per mode. It excludes setup, monitor presentation and frame pacing. Check the physical projector and integrated graphics on site.
+
+For scene authoring only, place the Poly Haven 2K JPEG Diffuse and nor_gl maps for the four credited materials in build/textures as material-Diffuse.jpg and material-nor_gl.jpg. Run render_scenes.py in Blender via the local batch wrapper with arguments `3840 outdoor indoor urban` on an OptiX workstation. Runtime requires neither Blender nor a dedicated GPU.
+
 ## Laptop update · KUA-106
 
 Run `./build.ps1 -Test` to build SPECTRE.exe. The original SOFUN Village data folder is retained for compatibility. F11 uses the leftmost extended monitor by default or the primary screen when alone. Screen selects a particular monitor or span. The local scene presets change the view, time and weather privately while preserving calibration, layout, figure and distance. UK Figures 11 and 12 are embedded. SAF equivalence and Figure 15 remain unverified.
@@ -31,13 +43,13 @@ Windows Imaging Component selects a JPEG decode width from the combined render a
 
 Start with **Calibrate**. Enter dimensions, viewing distance and spacing, then review before applying. Use Scene, Layout and Screen for individual changes. SV3 stores room units and lighting. SV1 and SV2 load in metric and day mode. See [START HERE](START%20HERE.txt).
 
-The indoor range, tropical outdoor range and urban facade are generated, fictional fixed views. Public references include [PIONEER](https://defencepioneer.sg/pioneer-articles/27feb26_news1) and [TODAY](https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live). The urban renderer places window frames behind the calibrated rectangles. Unusually large offsets or dense layouts can place windows beyond the wall detail. Morning and night apply colour gradients to the scenery. These views do not model depth, real illumination or visibility. The figure reference limitations below still apply.
+The indoor range, tropical outdoor range and urban facade are generated, fictional fixed views. Public references include [PIONEER](https://defencepioneer.sg/pioneer-articles/27feb26_news1) and [TODAY](https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live). Urban windows now have fixed positions independent of the overlay. Morning and night apply colour gradients to the scenery. These views do not model depth, real illumination or visibility. The figure reference limitations below still apply.
 
 Review covered the desk at 940 × 650 and 814 × 608, the guide, the output and individual tabs. Controls for infrequent adjustments moved into their own tabs. Compact panels scroll independently so Blank remains accessible. Position rings make small figures legible during review. Run `./build.ps1 -Test` to regenerate the offscreen images in build. 125 checks cover geometry, all three lighting presets across the three new scenes, conversions, profile migration and private edits. Physical scale, display seams and mixed DPI still need a hardware check.
 
 ### Large screens
 
-For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The three generated scenes are 1672 × 941 and use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
+For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The three rendered scenes are 3840 × 2160 and use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
 
 Hidden tests render 3840 × 2160 and 7680 × 4320 and verify the calibrated square width to within one pixel. A synthetic 7680 × 4320 PNG preserves single-pixel stripes at the centre of one large output and across two 3840 × 4320 virtual tiles. See build/detail7680.png for the outdoor crop. This does not verify physical output resolution or projector optics.
 
@@ -107,3 +119,7 @@ Use Godot 4 for a portable offline Windows build, pending a native [multi-window
 3. **3D proof** — Build a simple open scene first. Move a grid object through the seam without a jump, duplicate or gap. Test approved Figure 11 when available. Verify scale across scene swaps and reject incomplete packs.
 4. **Scene authoring** — Deliver jungle and urban presets, duplicate, edit, undo, save and reload. Confirm private edits never leak before Show. Load a saved scene on a different screen layout without changing its world geometry.
 5. **Windows acceptance** — Run offline on the actual laptop. Measure performance with the widest intended output, test reconnect and corrupted profiles, and record physical measurements before release.
+
+### Release checks for KUA-107
+
+On 23 December 2026 the source build and isolated portable ZIP each passed 198 hidden checks. Clean extraction found no private phone reference. The 1080p mixed weather test measured 148.81 ms per frame in Full and 7.59 ms in Eco on the development PC. ZIP SHA-256 is `ADB96F49EDDF3919AE9A7D86B3582C4E2343155A8F2315F388541F160EA00B1C`. Verify physical scale and performance with the intended projector and deployment laptop. The UK comparison sizes do not establish SAF specifications. Figure 15 remains unverified.

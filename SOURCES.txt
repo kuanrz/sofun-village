@@ -36,4 +36,18 @@ Lythwood Field, Rainforest Trail and Overcast Industrial Courtyard from Poly Hav
 https://polyhaven.com/a/lythwood_field
 https://polyhaven.com/a/rainforest_trail
 https://polyhaven.com/a/overcast_industrial_courtyard
-Indoor and outdoor illustrations and the urban window facade are generated scenes.
+SPECTRE 0.3 artwork
+The 3840 x 2160 outdoor range, indoor hall and urban blocks are original offline Blender renders. The outdoor treeline is generated. The views are visual approximations. No video frames are bundled.
+Outdoor reference, Every Singaporean Son III Ep 3, especially 13:27
+https://www.youtube.com/watch?v=npfi0QVHBlw&t=807s
+Indoor visual references
+https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live
+https://www.channelnewsasia.com/singapore/saf-new-indoor-live-firing-multi-mission-range-complex-sungei-bedok-mrt-5957226
+Poly Haven CC0 materials
+https://polyhaven.com/a/grass_ground
+https://polyhaven.com/a/concrete_wall_004
+https://polyhaven.com/a/grey_plaster
+https://polyhaven.com/a/asphalt_02
+
+The private build embeds a user-provided 280 x 293 figure sheet, converted from AVIF. The app uses crops with light margins masked. No licence for public redistribution is asserted. The separate phone screenshot is excluded.
+Editable reference sizes in millimetres (width x height) use UK chart defaults for 11 (455 x 1145), 12 (455 x 560), 12c (325 x 405) and 14 (255 x 285). Triple 11 uses an approximate 655 x 560 bounding box. These are not verified SAF specifications. Figure 15 was absent from the sheet.

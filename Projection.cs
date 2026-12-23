@@ -12,8 +12,8 @@ public partial class Room {
     public Bitmap Local,Artwork;
     public int Weather;
     public int Pattern, Fixture, Light;
-    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor illustration", "Outdoor illustration", "Urban windows", "Local photo", "Indoor range", "Tyneham range", "Toa Payoh", "Bukit Timah", "Bishan Park" };
-    public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture" };
+    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor hall", "Outdoor range", "Urban blocks", "Local photo", "Indoor range", "Tyneham range", "Toa Payoh", "Bukit Timah", "Bishan Park" };
+    public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture", "Fig 11 · sheet", "Fig 12 · sheet", "Fig 12c · sheet", "Fig 14 · sheet", "Fig 11 · triple" };
     public static double[] Diagonal(double diagonal,double aspectW,double aspectH,bool inches) {
         if(!(diagonal>0 && aspectW>0 && aspectH>0) || double.IsInfinity(diagonal+aspectW+aspectH)) throw new FormatException("Enter a positive diagonal and aspect ratio.");
         double unit=diagonal*(inches?.0254:.01)/Math.Sqrt(aspectW*aspectW+aspectH*aspectH);
@@ -108,9 +108,9 @@ public static class Projection {
                 g.DrawString("LEFT",font,Brushes.White,10,10);
                 g.DrawString("RIGHT",font,Brushes.White,w-10-g.MeasureString("RIGHT",font).Width,10);
             } else {
-                if(r.Pattern>=12)Photography.Draw(g,r,w,h);
+                if(r.Pattern>=12 || (r.Pattern>=8 && r.Pattern<=10))Photography.Draw(g,r,w,h);
                 else if(r.Pattern==11 || r.Pattern==7)Scenery.Cover(g,r.Pattern==11?r.Local:Images.Singapore,w,h,.5f,.5f);
-                else if(r.Pattern>=8)Scenery.Draw(g,r,w,h);
+
                 else if(photo!=null)g.DrawImageUnscaled(photo,index*v.Width,0);
                 else if(r.Pattern==2) {
                     float vx=w*.5f+(float)r.X*sx, vy=h*.5f-(float)r.Y*sy;
@@ -135,6 +135,7 @@ public static class Projection {
                 }
                 }
                 if(weather)Atmosphere.Draw(g,r,w,h,0);
+                else if(r.Motion==0)Atmosphere.Draw(g,r,w,h,0,true);
             }
         }
         g.Restore(state);
@@ -181,7 +182,7 @@ public class Canvas : Panel {
             var area=Preview?Projection.Fit(ClientSize,Frame):ClientRectangle;
             e.Graphics.SetClip(area);
             e.Graphics.TranslateTransform(area.Left-Index*area.Width,area.Top);
-            Atmosphere.Draw(e.Graphics,Frame,area.Width*Count,area.Height,Time);
+            Atmosphere.Draw(e.Graphics,Frame,area.Width*Count,area.Height,Time,false,Frame.Motion==0);
             e.Graphics.Restore(state);
         }else Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,photo);
         if(Diagram && Frame!=null){

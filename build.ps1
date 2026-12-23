@@ -2,10 +2,10 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
+$assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | Where-Object { $_.Name -notin @("indoor.png","outdoor.png","urban.png") } | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
 New-Item -ItemType Directory -Force build | Out-Null
 Add-Type -AssemblyName System.Drawing
-foreach($item in Get-ChildItem -Path assets/outdoor.png,assets/urban.png,assets/toa_payoh.jpg,assets/bukit_timah.jpg){
+foreach($item in Get-ChildItem -Path assets/outdoor.jpg,assets/urban.jpg,assets/toa_payoh.jpg,assets/indoor.jpg){
     $img=[Drawing.Image]::FromFile($item.FullName)
     try {
         $thumb=[Drawing.Bitmap]::new(480,[int](480*$img.Height/$img.Width))

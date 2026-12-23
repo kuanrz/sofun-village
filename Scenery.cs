@@ -7,15 +7,6 @@ using System.IO;
 
 // Static views share one wall coordinate system, including across projector seams.
 static class Scenery {
-    static readonly Bitmap[] cache=new Bitmap[3];
-    static Bitmap Background(int n){
-        if(cache[n]==null){
-            string file=new[]{"indoor.png","outdoor.png","urban.png"}[n];
-            using(var source=Assembly.GetExecutingAssembly().GetManifestResourceStream(file))
-            using(var img=Image.FromStream(source))cache[n]=new Bitmap(img);
-        }
-        return cache[n];
-    }
     static Bitmap local;
     public static Bitmap Local(){
         if(local!=null)return local;
@@ -54,44 +45,6 @@ static class Scenery {
                 g.DrawImage(img,new Rectangle(x,y,width,height),0,0,img.Width,img.Height,GraphicsUnit.Pixel,edges);
             }
         }finally{g.Restore(state);}
-    }
-    public static void Draw(Graphics g,Room r,int w,int h){
-        var img=Background(r.Pattern-8);
-        float centre=0;
-        for(int i=0;i<r.Count;i++){
-            var b=r.Bounds(w,h,i);
-            centre+=(b.Top+b.Height*.5f)/r.Count;
-        }
-        float horizon=r.Pattern==10?.51f:r.Pattern==9?.55f:.5f;
-        Cover(g,img,w,h,centre/h,horizon);
-        if(r.Pattern!=10)return;
-        for(int i=0;i<r.Count;i++){
-            var b=r.Bounds(w,h,i);
-            float step=w;
-            if(i>0)step=Math.Min(step,b.Left-r.Bounds(w,h,i-1).Left);
-            if(i+1<r.Count)step=Math.Min(step,r.Bounds(w,h,i+1).Left-b.Left);
-            float ww=Math.Max(b.Width,Math.Min(.84f*step,Math.Max(.175f*h,b.Width*1.45f)));
-            float hh=Math.Max(h*.16f,b.Height*1.25f);
-            Window(g,b.Left+(b.Width-ww)/2,b.Top+(b.Height-hh)/2,ww,hh);
-        }
-    }
-    static void Window(Graphics g,float x,float y,float w,float h){
-        float f=Math.Min(w,h)*.045f;
-        using(var shade=new SolidBrush(Color.FromArgb(85,19,34,27)))
-        using(var edge=new SolidBrush(Color.FromArgb(98,119,110)))
-        using(var sill=new SolidBrush(Color.FromArgb(185,197,176)))
-        using(var room=new LinearGradientBrush(new RectangleF(x,y,w,h),Color.FromArgb(14,22,21),Color.FromArgb(64,75,66),85f)){
-            g.FillRectangle(shade,x+f,y+f,w,h+f*1.6f);
-            g.FillRectangle(edge,x,y,w,h);
-            g.FillRectangle(room,x+f,y+f,w-2*f,h-2*f);
-            g.FillRectangle(shade,x+f,y+f,w-2*f,h*.12f);
-            g.FillRectangle(sill,x-f,y+h-f,w+2*f,f);
-            g.FillRectangle(edge,x-f,y+h,w+2*f,f*.65f);
-            if(w>h*.8f){
-                g.FillRectangle(edge,x+w*.22f,y,f*.6f,h);
-                g.FillRectangle(edge,x+w*.78f,y,f*.6f,h);
-            }
-        }
     }
     public static void Lighting(Graphics g,Room r,int w,int h){
         if(r.Light==0)return;

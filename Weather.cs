@@ -9,7 +9,9 @@ using System.Runtime.InteropServices;
 
 public partial class Room {
     public int Intensity=55;
-    public bool Moving {get{return Pattern>=4 && Pattern!=8 && Pattern!=12 && Weather!=0 && Intensity>0;}}
+    public int Motion;
+    public bool Moving {get{return HasWeather && (Motion==1 || (Motion==0 && Weather!=2));}}
+    public bool HasWeather {get{return Pattern>=4 && Pattern!=8 && Pattern!=12 && Weather!=0 && Intensity>0;}}
 }
 
 static class Atmosphere {
@@ -65,12 +67,13 @@ static class Atmosphere {
         var random=new Random(384);
         return Enumerable.Range(0,32000).Select(i=>(float)random.NextDouble()).ToArray();
     }
-    public static void Draw(Graphics g,Room r,int w,int h,double time){
-        if(!r.Moving)return;
-        if(r.Weather>=2)Fog(g,w,h,r.Intensity,time);
+    public static void Draw(Graphics g,Room r,int w,int h,double time,bool baseOnly=false,bool rainOnly=false){
+        if(!r.HasWeather)return;
+        if(!rainOnly && r.Weather>=2)Fog(g,w,h,r.Intensity,time);
         if(r.Weather==2)return;
-        if(r.Weather==1)using(var tint=new SolidBrush(Color.FromArgb(r.Intensity*2/3,36,57,76)))g.FillRectangle(tint,0,0,w,h);
-        int n=Math.Min(8000,Math.Max(1,(int)(r.Intensity*19.0*w/h)));
+        if(!rainOnly && r.Weather==1)using(var tint=new SolidBrush(Color.FromArgb(r.Intensity*2/3,36,57,76)))g.FillRectangle(tint,0,0,w,h);
+        if(baseOnly)return;
+        int n=Math.Min(r.Motion==0?380:8000,Math.Max(1,(int)(r.Intensity*(r.Motion==0?2.2:19.0)*w/h)));
         var bounds=g.VisibleClipBounds;
         using(var rain=new Pen(Color.FromArgb(45+r.Intensity/2,225,237,248),Math.Max(.8f,h/1160f))){
             for(int i=0;i<n*4;i+=4){
@@ -92,10 +95,12 @@ public partial class Desk {
     void SetupAnimation(){
         animation.Tick+=delegate{
             double now=clock.Elapsed.TotalSeconds;
-            int screens=0;long pixels=0;
+            bool eco=true;int screens=0;long pixels=0;
             foreach(var view in outputs.Select(o=>o.Surface).Concat(new[]{draft})){
                 var window=view.FindForm();
                 if(window==null || !view.Visible || view.Frame==null || !view.Frame.Moving || window.WindowState==FormWindowState.Minimized)continue;
+                if(view==draft && view.Frame.Motion==0 && screens>0)continue;
+                eco &= view.Frame.Motion==0;
                 view.Time=now;
                 pixels+=(long)view.Width*view.Height;
                 screens++;
@@ -104,6 +109,7 @@ public partial class Desk {
             if(screens==0){animation.Stop();return;}
             int cost=(int)((clock.Elapsed.TotalSeconds-now)*1000);
             int interval=FrameDelay(pixels,cost,Environment.ProcessorCount);
+            if(eco)interval=Math.Max(90,interval);
             if(interval>animation.Interval || animation.Interval-interval>12)
                 animation.Interval=Math.Max(interval,animation.Interval-8);
         };

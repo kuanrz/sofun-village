@@ -17,6 +17,26 @@ static class Checks {
             b.Save("build/"+name+".png",ImageFormat.Png);
         }
     }
+    static void WeatherCost(Desk d){
+        using(var view=new Canvas{Size=new Size(1920,1080)})
+        using(var frame=new Bitmap(1920,1080)){
+            view.CreateControl();
+            foreach(int mode in new[]{1,0}){
+                d.motion.SelectedIndex=mode;view.Frame=d.draft.Frame;
+                view.DrawToBitmap(frame,view.ClientRectangle);
+                int builds=view.Builds;
+                var timer=System.Diagnostics.Stopwatch.StartNew();
+                for(int i=1;i<=16;i++){
+                    view.Time=i*.1;view.DrawToBitmap(frame,view.ClientRectangle);
+                    if(i==1)frame.Save("build/rain-"+mode+".png",ImageFormat.Png);
+                    if(i==1)timer.Restart();
+                }
+                timer.Stop();
+                Check(view.Builds==builds && view.Frame.Moving,"weather cache reuse "+mode);
+                File.AppendAllText("build/cost.txt",(mode==0?"Eco":"Full")+" 1080p mixed weather ms/frame "+(timer.Elapsed.TotalMilliseconds/15).ToString("0.00")+Environment.NewLine);
+            }
+        }
+    }
     static void LargeDisplay(Room r,string file){
         const int w=7680,h=4320;
         using(var src=new Bitmap(w,h)){
@@ -65,8 +85,28 @@ static class Checks {
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
             using(var d=new Desk(true,temp)){
-                Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==1,"art default");
+                Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==6,"art default");
+                for(int i=6;i<=10;i++){
+                    d.fixture.SelectedIndex=i;Check(d.draft.Frame.Artwork!=null,"sheet "+i);
+                    Check(d.draft.Frame.ObjectW==new[]{455,455,325,255,655}[i-6] &&
+                          d.draft.Frame.ObjectH==new[]{1145,560,405,285,560}[i-6],"reference dimensions "+i);
+                }
+                d.fixture.SelectedIndex=1;
                 Check((d.fixture.HiddenIndex==4)==(Images.Reference==null),"unavailable reference hidden");
+                var odd=Desk.Guide.FromLine(50,new Size(1001,600),1);
+                Check(Close(odd[0],1.001) && Close(odd[1],.6),"odd output pixels");
+                var spanSize=Desk.Guide.FromLine(150,new Size(1920,1080),2);
+                Check(Close(spanSize[0],6) && Close(spanSize[1],1.6875),"span calibration");
+                Invalid(()=>Desk.Guide.FromLine(0,new Size(800,600),1));
+                using(var single=new Desk.Guide(d,true)){
+                    single.measured.Text="120";single.Advance();
+                    Check(single.method.SelectedIndex==2,"require measured display");
+                    single.ProjectLine();single.measured.Text="120";single.Advance();
+                    Check(single.method.SelectedIndex==0 && Close(double.Parse(single.width.Text,System.Globalization.CultureInfo.InvariantCulture),2.4) && d.values[0].Text=="4","editable private line result");
+                    single.width.Text="3";single.Advance();
+                    Check(d.values[0].Text=="3","manual override");
+                    d.values[0].Text="4";d.values[1].Text="2.25";
+                }
                 Check(d.Icon!=null && d.Text.StartsWith("SPECTRE"),"desktop identity");
                 var primary=new Rectangle(0,0,1920,1080);
                 var external=new Rectangle(-1600,-100,1600,900);
@@ -175,7 +215,7 @@ static class Checks {
                 using(var guide=new Desk.Guide(d,false)){
                     guide.width.Text="9";guide.Advance();
                     guide.sheet.Parent=null;guide.sheet.CreateControl();
-                    guide.MoveTo(0);Snap(guide.sheet,"guide");guide.Advance();guide.Advance();Snap(guide.sheet,"spacing");
+                    guide.MoveTo(0);Snap(guide.sheet,"guide");guide.method.SelectedIndex=2;Snap(guide.sheet,"line");guide.method.SelectedIndex=0;guide.Advance();guide.Advance();Snap(guide.sheet,"spacing");
                     guide.Advance();Snap(guide.sheet,"review");
                     guide.sheet.Dispose();
                 }
@@ -190,7 +230,7 @@ static class Checks {
                 d.fixture.SelectedIndex=0;d.mode.SelectedIndex=9;
                 d.ClientSize=new Size(814,608);d.FitView();
                 Check(d.body.Height==608 && d.body.Width==814,"compact footprint");
-                d.Go(2);Snap(d.body,"compact");d.Go(0);
+                d.fixture.SelectedIndex=6;d.Go(3);Snap(d.body,"figures");d.fixture.SelectedIndex=0;d.Go(2);Snap(d.body,"compact");d.Go(0);
                 d.ClientSize=new Size(940,650);d.FitView();
                 Check(d.mode.Visible && !d.values[0].Visible,"scene focus");
                 d.Go(2);Snap(d.body,"screen");Check(d.values[0].Visible && !d.mode.Visible && d.live==previous,"screen focus");
@@ -297,6 +337,15 @@ static class Checks {
                 }
                 Check(results.Count>=3,"weather effects");
                 d.Go(0);Snap(d.body,"motion");
+                d.weather.SelectedIndex=2;
+                Check(!d.draft.Frame.Moving && d.draft.Frame.HasWeather,"eco static fog");
+                d.weather.SelectedIndex=3;Check(d.draft.Frame.Moving,"eco rain");
+                File.WriteAllText("build/cost.txt","");
+                WeatherCost(d);
+                d.motion.SelectedIndex=2;d.SavePreset("No motion");d.motion.SelectedIndex=1;d.LoadPreset("No motion");
+                Check(d.motion.SelectedIndex==2,"motion recall");
+                d.motion.SelectedIndex=2;Check(!d.draft.Frame.Moving && d.draft.Frame.HasWeather,"still weather");
+                d.motion.SelectedIndex=1;
                 for(int effect=1;effect<=3;effect++){
                     d.weather.SelectedIndex=effect;
                     d.intensity.Value=0;
@@ -317,6 +366,9 @@ static class Checks {
                 Check(Desk.FrameDelay(2000000,0,4)>=66 && Desk.FrameDelay(32000000,0,8)>=100 && Desk.FrameDelay(2000000,70,8)>=140,"weather throttling");
                 Invalid(delegate{d.SavePreset("../escape");});
                 var v4=File.ReadAllLines(temp).Take(25).ToArray();v4[0]="SV4";
+                var v5=File.ReadAllLines(temp).Take(27).ToArray();v5[0]="SV5";
+                File.WriteAllLines(temp,v5);
+                using(var v5Desk=new Desk(true,temp))Check(v5Desk.motion.SelectedIndex==0,"legacy Eco default");
                 File.WriteAllLines(temp,v4);
                 using(var previousDesk=new Desk(true,temp))Check(previousDesk.intensity.Value==55 && Close(previousDesk.draft.Frame.Eye,3.048),"SV4 restart");
                 var priorOutput=d.live;

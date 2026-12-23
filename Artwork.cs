@@ -50,7 +50,25 @@ public partial class Desk {
         artId=id;userPicture=picture;customWidth=customHeight="";
         if(fixture.SelectedIndex==5)UpdateFixture();else fixture.SelectedIndex=5;
     }
+    static readonly Bitmap[] sheet=new Bitmap[5];
+    static readonly Rectangle[] crops={
+        new Rectangle(56,3,35,78),new Rectangle(54,136,38,48),
+        new Rectangle(53,188,41,51),new Rectangle(57,246,33,42),new Rectangle(45,83,57,49)
+    };
+    static Bitmap SheetFigure(int i){
+        if(sheet[i]!=null)return sheet[i];
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("figures.png"))
+        using(var source=new Bitmap(stream)){
+            var pic=source.Clone(crops[i],System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            for(int y=0;y<pic.Height;y++)for(int x=0;x<pic.Width;x++){
+                var c=pic.GetPixel(x,y);
+                if(c.R>232 && c.G>232 && c.B>232)pic.SetPixel(x,y,Color.Transparent);
+            }
+            return sheet[i]=pic;
+        }
+    }
     Bitmap ArtworkFor(int n){
+        if(n>=6)return SheetFigure(n-6);
         if(n==1 || n==2)return Chart(n);
         if(n==4)return Images.Reference;
         if(n==5)return userPicture;

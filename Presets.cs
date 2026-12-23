@@ -27,9 +27,9 @@ public partial class Desk {
         var fields=Fields();
         var positions=Placement();
         Room.Parse(fields,mode.SelectedIndex,fixture.SelectedIndex).Arrange(positions);
-        return new[]{"SV5",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
+        return new[]{"SV6",mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked?"1":"0"}
             .Concat(fields).Concat(positions).Concat(new[]{measureMode.SelectedIndex.ToString(),light.SelectedIndex.ToString(),
-                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",intensity.Value.ToString(),name}).ToArray();
+                weather.SelectedIndex.ToString(),fixture.SelectedIndex==5?artId:"-",intensity.Value.ToString(),name,motion.SelectedIndex.ToString()}).ToArray();
     }
     static void WriteProfile(string path,string[] lines){
         Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -81,7 +81,7 @@ public partial class Desk {
             form.ActiveControl=input;input.SelectAll();form.ShowDialog(this);
         }
     }
-    internal static readonly string[] Scenes={"Outdoor range","Urban windows","Indoor range","Toa Payoh","Bukit Timah","Bishan Park at night"};
+    internal static readonly string[] Scenes={"Outdoor range","Urban blocks","Indoor hall","Toa Payoh","Bukit Timah","Bishan Park at night"};
     static readonly int[] SceneViews={9,10,8,14,15,16};
     internal void ApplyScene(int index){
         // Scenes change the backdrop only. Retain room, figure scale, range and layout.
@@ -126,7 +126,10 @@ public partial class Desk {
             try{
                 var a=File.ReadAllLines(path);
                 bool legacy=a.Length==14 && a[0]=="SV1";
-                bool v5=a.Length==27 && a[0]=="SV5";
+                bool v6=a.Length==28 && a[0]=="SV6";
+                int animationMode=v6?int.Parse(a[27]):0;
+                if(animationMode<0 || animationMode>2)continue;
+                bool v5=v6 || (a.Length==27 && a[0]=="SV5");
                 int strength=v5?int.Parse(a[25]):55;
                 if(strength<0 || strength>100)continue;
                 bool v4=(v5 || (a.Length==25 && a[0]=="SV4")) && Array.IndexOf(new[]{"0","1","2","3"},a[23])>=0;
@@ -146,6 +149,7 @@ public partial class Desk {
                 }
                 loading=true;
                 intensity.Value=strength;
+                motion.SelectedIndex=animationMode;
                 weather.SelectedIndex=v4?int.Parse(a[23]):0;
                 measureMode.SelectedIndex=current?int.Parse(a[21]):0;
                 light.SelectedIndex=current?int.Parse(a[22]):0;

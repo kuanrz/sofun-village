@@ -6,7 +6,7 @@ using System.Linq;
 
 public partial class Desk {
     void OpenGuide(bool diagonalOnly){
-        using(var wizard=new Guide(this,diagonalOnly))wizard.ShowDialog(this);
+        using(var wizard=new Guide(this,diagonalOnly)){wizard.method.SelectedIndex=2;wizard.ShowDialog(this);}
     }
     public sealed class Guide:Form {
         readonly Desk desk;
@@ -15,7 +15,53 @@ public partial class Desk {
         public int step;
         Panel[] groups=new Panel[4];
         Label progress,question,error,review,hint;
-        Button back,next;
+        Button back,next,project;
+        public TextBox measured;
+        Rectangle display;
+        string topology;
+        bool fromLine;
+        int tiles;
+        string ScreenKey(){
+            return desk.route.SelectedIndex+"|"+String.Join("|",Screen.AllScreens.Select(s=>s.DeviceName+s.Bounds.ToString()+s.Primary));
+        }
+        public static double[] FromLine(double cm,Size size,int count){
+            if(!(cm>0) || double.IsInfinity(cm) || size.Width<2 || size.Height<1 || count<1)
+                throw new FormatException("Enter the measured length in cm.");
+            double unit=cm/100/(size.Width/2);
+            return new[]{unit*size.Width*count,unit*size.Height};
+        }
+        public void ProjectLine(){
+            error.Text="";topology=null;measured.Clear();
+            var chosen=desk.routes[desk.route.SelectedIndex];
+            display=chosen.Length==0?desk.AutoDisplay():chosen[0].Bounds;
+            tiles=Math.Max(1,chosen.Length);
+            if(chosen.Any(s=>s.Bounds.Size!=display.Size) || !Screen.AllScreens.Any(s=>s.Bounds==display)){
+                error.Text="Refresh displays and use matching resolutions.";return;
+            }
+            string key=ScreenKey();
+            if(!desk.testing)using(var line=new Form{FormBorderStyle=FormBorderStyle.None,AutoScaleMode=AutoScaleMode.None,
+                StartPosition=FormStartPosition.Manual,Bounds=display,BackColor=Color.Black,TopMost=true,ShowInTaskbar=false}){
+                line.Shown+=delegate{line.Bounds=display;};
+                line.Paint+=delegate(object o,PaintEventArgs e){
+                    int w=line.ClientSize.Width,y=line.ClientSize.Height/2,x=w/4,end=x+w/2;
+                    using(var pen=new Pen(Color.White,2)){
+                        e.Graphics.DrawLine(pen,x,y,end,y);
+                        foreach(int a in new[]{x,end})e.Graphics.DrawLine(pen,a,y-32,a,y+32);
+                    }
+                    using(var f=UI.Type(20,true))
+                    using(var format=new StringFormat{Alignment=StringAlignment.Center})
+                        e.Graphics.DrawString("Measure tick centre to centre in cm   ·   Esc to return",f,Brushes.White,w/2,y+56,format);
+                };
+                line.KeyDown+=delegate(object o,KeyEventArgs e){
+                    if(e.KeyCode==Keys.F8 && desk.live!=null && !desk.dark)Blank();
+                    if(e.KeyCode==Keys.Escape || e.KeyCode==Keys.F8 || e.KeyCode==Keys.Enter)line.Close();
+                };
+                line.MouseClick+=delegate{line.Close();};
+                line.ShowDialog(this);
+                if(line.ClientSize!=display.Size){error.Text="Display changed. Project again.";return;}
+            }
+            topology=key;measured.Focus();
+        }
         public Button blankOutput;
         public Canvas sample;
         TextBox details;
@@ -35,8 +81,8 @@ public partial class Desk {
             question=UI.Text(sheet,"",26,45,460,42,23,true);
             for(int i=0;i<4;i++)groups[i]=UI.Add(sheet,new Panel{BackColor=Color.White},26,94,456,265);
             var p=groups[0];
-            UI.Text(p,"Measure the lit image only. For a wide display, use the combined screen size.",0,0,454,48);
-            method=UI.Pick(p,"Measurement method",new[]{"Width and height","Diagonal and aspect ratio"},0,58,452);
+            UI.Text(p,"Measure only the lit image. For a span, project the line on the first screen.",0,0,454,48);
+            method=UI.Pick(p,"Measurement method",new[]{"Width and height","Diagonal and aspect ratio","Measure one projected line"},0,58,452);
             width=UI.Input(p,"Width (m)",owner.values[0].Text,0,114,218);
             height=UI.Input(p,"Height (m)",owner.values[1].Text,234,114,218);
             diagonal=UI.Input(p,"Diagonal","",0,114,148);
@@ -46,9 +92,11 @@ public partial class Desk {
             int w=size.Width*Math.Max(1,screen.Length),h=size.Height,a=w,b=h;
             while(b!=0){int t=a%b;a=b;b=t;}
             ratio=UI.Input(p,"Aspect ratio",(w/a)+":"+(h/a),278,114,174);
+            measured=UI.Input(p,"Line length (cm)","",0,114,218);
+            project=UI.Action(p,"Project line",234,139,218,36,ProjectLine);
             hint=UI.Text(p,"",0,187,452,68);
-            method.SelectedIndexChanged+=delegate{Options();};
-            if(quick)method.SelectedIndex=1;
+            method.SelectedIndexChanged+=delegate{fromLine=false;Options();};
+            if(quick)method.SelectedIndex=2;
             p=groups[1];
             UI.Text(p,"Measure straight from the viewer’s eye position to the screen. Set the simulated target distance separately in Scene.",0,0,452,72);
             distance=UI.Input(p,"Distance to screen (m)",owner.values[2].Text,0,90,216);
@@ -66,7 +114,7 @@ public partial class Desk {
             sample=UI.Add(groups[3],new Canvas{Diagram=true,AccessibleName="Figure positions on the screen"},0,60,452,100);
             details=UI.Add(groups[3],new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Font=UI.Type(14),ForeColor=UI.Sub,BackColor=Color.White,BorderStyle=BorderStyle.None,AccessibleName="Spacing measurements"},0,169,452,47);
 
-            UI.Text(groups[3],"Only your preview will change. Use Show to update the output.",0,220,452,43,14,true);
+            UI.Text(groups[3],"Only your preview will change. Press F5 to update the output.",0,220,452,43,14,true);
             error=UI.Text(sheet,"",26,354,454,62);error.ForeColor=UI.Alert;
             var cancel=UI.Action(sheet,"Cancel",26,429,94,40,delegate{DialogResult=DialogResult.Cancel;});
             back=UI.Action(sheet,"Back",215,429,90,40,delegate{MoveTo(step-1);});
@@ -92,8 +140,11 @@ public partial class Desk {
         void Options(){
             bool direct=method.SelectedIndex==0;
             UI.Group(width).Visible=UI.Group(height).Visible=direct;
-            units.Visible=UI.Group(diagonal).Visible=UI.Group(ratio).Visible=!direct;
-            hint.Text=direct?"You can edit either value later in Screen.":"The ratio starts with the selected display. Change it if the lit image uses a different ratio, for example 16:10.";
+            units.Visible=UI.Group(diagonal).Visible=UI.Group(ratio).Visible=method.SelectedIndex==1;
+            bool single=method.SelectedIndex==2;
+            project.Visible=UI.Group(measured).Visible=single;
+            if(next!=null && step==0)next.Text=single?"Calculate size":quick?"Apply dimensions":"Next";
+            hint.Text=single?"Project the line, measure between the ticks and press Esc. Enter centimetres here. You can edit both dimensions next.":direct?"You can edit either value later in Screen.":"The ratio starts with the selected display. Change it if the lit image uses a different ratio, for example 16:10.";
             if(explanation==null)return;
             roomUnits.Visible=!quick && (step==0?direct:step<3);
             bool multiple=number.Text.Trim()!="1";
@@ -110,7 +161,7 @@ public partial class Desk {
             question.Text=questions[i];back.Visible=i!=0;
             next.Text=quick?"Apply dimensions":i==3?"Apply to preview":"Next";
             Options();
-            if(Visible)(i==0?(method.SelectedIndex==0?width:diagonal):i==1?distance:i==2?number:(Control)next).Focus();
+            if(Visible)(i==0?(method.SelectedIndex==0?width:method.SelectedIndex==2?measured:diagonal):i==1?distance:i==2?number:(Control)next).Focus();
         }
         static double Read(string s,string name){
             double x;
@@ -120,8 +171,19 @@ public partial class Desk {
         }
         public void Advance(){
             try{
+                if(fromLine && topology!=ScreenKey())throw new FormatException("Display changed. Restart calibration.");
                 if(step==0){
                     inputs=desk.Fields();placement=desk.Placement();
+                    if(method.SelectedIndex==2){
+                        if(topology!=ScreenKey())throw new FormatException("Project the line on the current display first.");
+                        var dims=FromLine(Read(measured.Text,"line length"),display.Size,tiles);
+                        if(dims.Any(d=>d<.1 || d>500))throw new FormatException("Check the line length in centimetres.");
+                        lengths.Set(width,dims[0].ToString("0.######",CultureInfo.InvariantCulture));
+                        lengths.Set(height,dims[1].ToString("0.######",CultureInfo.InvariantCulture));
+                        method.SelectedIndex=0;fromLine=true;
+                        hint.Text="Calculated from "+display.Width+" × "+display.Height+" pixels per display. Check both dimensions and adjust for any stretching.";
+                        error.Text="";width.Focus();return;
+                    }
                     if(method.SelectedIndex==1){
                         var parts=ratio.Text.Split(':');
                         if(parts.Length!=2)throw new FormatException("Use a ratio such as 16:9.");

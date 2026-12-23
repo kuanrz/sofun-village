@@ -1,13 +1,13 @@
-SPECTRE | Windows x64
+﻿SPECTRE | Windows x64
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
 Extract all files and open SPECTRE.exe. No installation or internet connection required.
 
 1. For a second screen, select Extend in Windows (Win + P). Keep the controls on your main display. F11 uses the leftmost extended display automatically or your main screen if it is the only one. Press F11 or Esc to return. Use Screen to select a specific display or span matching displays.
-2. Select Calibrate and enter the lit width and height, viewing distance, figure count and spacing. In Screen, choose Wall grid and press F11. Verify the marked square with a ruler. A windowed preview scales to fit.
-3. Open Presets for Outdoor range, Urban windows, Indoor range, Toa Payoh, Bukit Timah and Bishan Park at night. These scenes keep your room measurements, figure selection, layout and distance. Set weather and time in Scene.
-4. Choose Figure 11 or 12 in Scene. The embedded UK chart references measure 455 x 1145 mm and 455 x 560 mm respectively. SAF sizes and Figure 15 are unverified. Reset figure size restores the chart dimensions. A custom picture requires its measured width and height.
-5. Show (F5) applies edits. F8 blanks or restores the output. Esc returns from fullscreen or closes the output. Save as creates a named room preset. The last valid setup resumes in laptop preview. Existing SOFUN Village room settings are retained on this computer.
+2. In Calibrate, press Project line. Measure between the centres of the two ticks in centimetres. Press Esc, type the measurement and click Calculate size. Check both dimensions and correct them if needed. Continue through viewing distance and layout. Use Screen > Wall grid and F11 to verify scale with a ruler. The calculation assumes square pixels and no stretching. For a span, measure on the first screen. All tiles must have the same physical and pixel size.
+3. Choose Outdoor range, Urban blocks, Indoor hall, Toa Payoh, Bukit Timah or Bishan Park at night in Presets. The scene shortcuts reset time and weather while keeping your measurements and layout. In Scene, Eco holds fog still and caps rain at 380 streaks. Still freezes all weather. Full motion animates both effects and needs more processing power.
+4. Pick artwork in Figures. The small reference sheet includes 11, 12, 12c, 14 and triple 11. Separate UK chart options are also available. Edit width and height using your own measurements. SAF sizes and Figure 15 remain unverified. Reset figure size restores reference values. A custom picture requires both dimensions.
+5. Edits stay private until you press F5 or enter fullscreen. With Auto selected, F5 opens a window and F11 uses the external screen. F5 updates an open output. F8 blanks or restores. Esc leaves fullscreen or closes the window. Save as creates a named room preset. The last valid setup resumes privately.
 
 Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
 
@@ -17,10 +17,10 @@ Choose Load picture to import a PNG or JPEG up to 32 MB and 16 megapixels. Crop 
 
 LARGE DISPLAYS
 Use the display's native resolution. For maximum detail, put an opaque photo in local-packs beside the EXE as scene.png or scene.jpg. Restart and choose Scene > View > Local photo. PNG wins if both exist. Use a photo matching the full output, including both halves of a span. For 8K UHD use 7680 x 4320. The app accepts up to 67 megapixels and 16384 pixels per side. It centre-crops and scales other shapes. Keep private photos local.
-The app chooses the photo resolution using the combined output pixels and available memory. Bukit Timah, Toa Payoh, Tyneham and Bishan Park meet or exceed 8K UHD dimensions. The indoor photo is 4815 x 2793. The earlier generated range and urban views are 1672 x 941. They may look soft at close range. The supplied figure screenshot also has limited detail. Always verify the wall grid at the final resolution.
+The app chooses the photo resolution using the combined output pixels and available memory. Bukit Timah, Toa Payoh, Tyneham and Bishan Park meet or exceed 8K UHD dimensions. The indoor photo is 4815 x 2793. The three Blender scenes are 3840 x 2160. Larger outputs can enlarge them. The supplied figure sheet has limited detail. Always verify the wall grid at the final resolution.
 
 FIGURE LAYOUT
-Choose a scene and object, then Layout. Opening the layout from Grid or Identify selects Size check in the draft. The buttons place 1, 2, 3, 4, 6 or 8 figures in equal lanes. Type any count from 1 to 100. Use Show to apply changes.
+Choose a scene and object, then Layout. Opening the layout from Grid or Identify selects Size check in the draft. The buttons place 1, 2, 3, 4, 6 or 8 figures in equal lanes. Type any count from 1 to 100. Use F5 to apply changes.
 
 For physical spacing, select Centre to centre or Shoulder to shoulder. Use the selected room units. Use a single number for everyone or space-separated values from left to right. For three shooters enter two gaps and three shoulder widths. Replace the editable 0.45 m example with measured widths. Each centre interval equals the clear gap plus half of each neighbour's width. The row is centred between the outermost centres. Use Offset % to move the whole row. Changing simulated range scales each object independently of spacing.
 

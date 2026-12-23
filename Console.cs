@@ -27,7 +27,12 @@ public class Choice : Button {
     }
     protected override void OnClick(EventArgs args){
         var popup=new ContextMenuStrip{Font=Font,ShowCheckMargin=true,ShowImageMargin=false};
-        for(int i=0;i<Items.Count;i++){
+        var order=Enumerable.Range(0,Items.Count);
+        if(Items.Count==Room.Names.Length)order=new[]{9,10,8,14,15,16,7,11,12,13,4,5,6,0,1,2,3};
+        if(Items.Count==Room.Fixtures.Length)order=new[]{6,7,8,9,10,1,2,4,5,3,0};
+        foreach(int i in order){
+            if((Items.Count==Room.Names.Length && (i==14 || i==12 || i==0)) ||
+               (Items.Count==Room.Fixtures.Length && (i==1 || i==5)))popup.Items.Add(new ToolStripSeparator());
             if(i==HiddenIndex)continue;
             int id=i;
             var item=new ToolStripMenuItem(Items[i]){Checked=i==index};
@@ -73,7 +78,7 @@ public partial class Desk : Form {
         SetupResume();
         KeyDown+=Shortcut;
         if(!test){
-            Shown+=delegate{Present();};
+
             SystemEvents.DisplaySettingsChanged+=Changed;
         }
         FormClosed+=delegate{if(!testing)SystemEvents.DisplaySettingsChanged-=Changed; Stop();};
@@ -92,7 +97,7 @@ public partial class Desk : Form {
     public void ResetRoutes(){Stop();loading=true;Routes();loading=false;RefreshDraft();notice.Text="Check display";}
     void Routes(){
         route.Items.Clear();routes.Clear();
-        route.Items.Add("Laptop preview");routes.Add(new Screen[0]);
+        route.Items.Add("Auto  ·  F11 uses external if available");routes.Add(new Screen[0]);
         var screens=Screen.AllScreens.Where(s=>!s.Primary).OrderBy(s=>s.Bounds.Left).ToArray();
         foreach(var s in screens){
             route.Items.Add(s.DeviceName+"     "+s.Bounds.Width+" × "+s.Bounds.Height);routes.Add(new[]{s});
@@ -106,7 +111,7 @@ public partial class Desk : Form {
     void UpdateFixture(){
         int n=fixture.SelectedIndex;
         if(n==5){measure.Set(values[6],customWidth);measure.Set(values[7],customHeight);}
-        if(n!=3 && n!=5){measure.Set(values[6],n==0?"1000":"455");measure.Set(values[7],n==0?"1000":(n==1 || n==4)?"1145":"560");}
+        if(n!=3 && n!=5){measure.Set(values[6],n==0?"1000":n==8?"325":n==9?"255":n==10?"655":"455");measure.Set(values[7],n==0?"1000":(n==1 || n==4 || n==6)?"1145":n==8?"405":n==9?"285":"560");}
         RefreshDraft();
     }
     string[] Fields(){return values.Select(measure.Get).ToArray();}
@@ -123,7 +128,7 @@ public partial class Desk : Form {
                 r.Arrange(Placement());DescribeLayout(r);
             }
             if(r.Pattern==11)r.Local=Scenery.Local();
-            r.Light=light.SelectedIndex;
+            r.Light=light.SelectedIndex;r.Motion=motion.SelectedIndex;
             r.Weather=weather.SelectedIndex;r.Intensity=intensity.Value;
             r.Artwork=ArtworkFor(r.Fixture);
             if(r.Fixture==5){customWidth=measure.Get(values[6]);customHeight=measure.Get(values[7]);}
@@ -136,8 +141,8 @@ public partial class Desk : Form {
             info.ForeColor=UI.Sub;
             info.Text=r.Pattern==0?"Measure the highlighted square in fullscreen to verify scale.":
                 r.Pattern==3?"Check the left and right edges of each output.":
-                !r.Visible?"Figures hidden. Enable them in Scene.":
-                String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Pattern>=12?Photography.Description(r.Pattern):r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
+                !r.Visible?"Figures hidden. Enable them in Figures.":
+                String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Pattern>=8 && r.Pattern!=11?Photography.Description(r.Pattern,size.Width*Math.Max(1,targets.Length),size.Height):r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
             draft.Frame=r;draft.Invalidate();State();Remember();return r;
         }catch(FormatException ex){Error(ex.Message);draft.Frame=null;draft.Invalidate();State();return null;}
     }

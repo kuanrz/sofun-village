@@ -8,8 +8,8 @@ using System.Windows.Media.Imaging;
 
 // Windows Imaging Component decodes JPEGs at reduced resolution before allocating the display bitmap.
 static class Photography {
-    static readonly string[] names={"indoor_photo","tyneham","toa_payoh","bukit_timah","bishan"};
-    static readonly Size[] sizes={new Size(4815,2793),new Size(8160,4590),new Size(8064,6048),new Size(8064,6048),new Size(10192,4352)};
+    static readonly string[] names={"indoor_photo","tyneham","toa_payoh","bukit_timah","bishan","indoor","outdoor","urban"};
+    static readonly Size[] sizes={new Size(4815,2793),new Size(8160,4590),new Size(8064,6048),new Size(8064,6048),new Size(10192,4352),new Size(3840,2160),new Size(3840,2160),new Size(3840,2160)};
     static Bitmap cached;
     internal static int LoadedWidth {get{return cached==null?0:cached.Width;}}
     static int scene=-1;
@@ -39,11 +39,13 @@ static class Photography {
             return bmp;
         }
     }
-    public static string Description(int pattern){
-        var s=sizes[pattern-12];return s.Width+" × "+s.Height+" source";
+    static int Index(int pattern){return pattern>=12?pattern-12:pattern-3;}
+    public static string Description(int pattern,int w,int h){
+        var s=sizes[Index(pattern)];int tier=Tier(s,w,h,FreeMB());
+        return s.Width+" px source"+(tier<Math.Max(w,h*(double)s.Width/s.Height)?" · upscaled":"");
     }
     public static void Draw(Graphics g,Room r,int w,int h){
-        int n=r.Pattern-12;
+        int n=Index(r.Pattern);
         int width=Tier(sizes[n],w,h,FreeMB());
         if(scene!=n || cached==null || cached.Width<width || (cached.Width>width && FreeMB()<512)){
             if(cached!=null){cached.Dispose();cached=null;}
