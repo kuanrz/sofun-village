@@ -6,11 +6,11 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly:System.Reflection.AssemblyVersion("0.9.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.9.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.10.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.10.0.0")]
 internal static class Releases {
-    internal const string Current="0.9.0", Url="https://github.com/kuanrz/sofun-village/releases/";
-    const string Previous="C31F6024B82A4395C66E406CD955F7066F74DA4B1F60581687B28A05F6007C9D";
+    internal const string Current="0.10.0", Url="https://github.com/kuanrz/sofun-village/releases/";
+    const string Previous="5B15FCF9A7235167AA08D995ECC56334AA2155F0B0DAE3B4CED936A5E7DD0DA3";
     internal static string Compare(string tag){
         Version v;
         if(!tag.StartsWith("v") || !Version.TryParse(tag.Substring(1),out v) || v.Build<0 || v.Revision>=0)
@@ -38,10 +38,10 @@ internal static class Releases {
         using(var stream=File.OpenRead(zip))
         using(var hash=SHA256.Create()){
             if(BitConverter.ToString(hash.ComputeHash(stream)).Replace("-","")!=Previous)
-                throw new InvalidDataException("Choose the original v0.8.0 Windows ZIP. Its checksum must match GitHub.");
+                throw new InvalidDataException("Choose the original v0.9.0 Windows ZIP. Its checksum must match GitHub.");
             stream.Position=0;
             using(var archive=new ZipArchive(stream,ZipArchiveMode.Read)){
-                var folder=Path.Combine(parent,"SPECTRE-v0.8.0-"+Guid.NewGuid().ToString("N").Substring(0,10));
+                var folder=Path.Combine(parent,"SPECTRE-v0.9.0-"+Guid.NewGuid().ToString("N").Substring(0,10));
                 Directory.CreateDirectory(folder);
                 foreach(string name in new[]{"SOURCES.txt","START HERE.txt","SPECTRE.exe"}){
                     using(var input=archive.GetEntry(name).Open())
@@ -67,14 +67,14 @@ public partial class Desk {
         try{Process.Start(Releases.Url+page);}catch(Exception){MessageBox.Show(this,Releases.Url+page);}
     }
     async void Rollback(Form owner,Button button){
-        using(var dialog=new OpenFileDialog{Title="Choose the original v0.8.0 ZIP",Filter="Windows ZIP|*.zip"})
-        using(var target=new FolderBrowserDialog{Description="Create a separate v0.8 folder here"}){
+        using(var dialog=new OpenFileDialog{Title="Choose the original v0.9.0 ZIP",Filter="Windows ZIP|*.zip"})
+        using(var target=new FolderBrowserDialog{Description="Create a separate v0.9 folder here"}){
             if(dialog.ShowDialog(owner)!=DialogResult.OK || target.ShowDialog(owner)!=DialogResult.OK)return;
             string source=dialog.FileName,root=target.SelectedPath;
             button.Enabled=false;
             try{
                 var path=await Task.Run(()=>Releases.Restore(source,root));
-                if(!IsDisposed)MessageBox.Show(this,"Close v0.9 before opening SPECTRE.exe in the restored folder. Both versions share your settings.\n\n"+path);
+                if(!IsDisposed)MessageBox.Show(this,"Close v0.10 before opening SPECTRE.exe in the restored folder. Both versions share your settings.\n\n"+path);
             }catch(Exception ex){if(!IsDisposed)MessageBox.Show(this,ex.Message);}
             finally{if(!button.IsDisposed)button.Enabled=true;}
         }

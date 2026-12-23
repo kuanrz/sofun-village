@@ -8,6 +8,7 @@ public partial class Desk {
     Panel quick;
     Button galleryButton,switchDesk,checkWall,setupWall,startWall,endWall,defaults,transfer;
     Label destination,instructions,setupState,summary,quickStatus,quickDetail;
+    internal Button[] periods=new Button[3];
     Button[] quickRanges=new Button[4],quickCounts=new Button[6];
     public bool Simple {get;private set;}
     string checkedRoom="",message="";
@@ -32,29 +33,39 @@ public partial class Desk {
         switchDesk=UI.Action(head,"Advanced",0,14,126,36,delegate{SetSimple(!Simple);});
         toolsButton=UI.Action(head,"Tools   F1",196,14,116,36,Tools);
         galleryButton=UI.Action(head,"Scenes",320,14,82,36,delegate{
-            using(var f=SceneGallery())if(f.ShowDialog(this)==DialogResult.OK)ApplyScene((int)f.Tag);
+            using(var f=SceneGallery())if(f.ShowDialog(this)==DialogResult.OK){
+                var choice=(Tuple<int,int>)f.Tag;
+                ApplyScene(choice.Item1,choice.Item2);
+            }
         });
-        destination=UI.Text(quick,"",22,14,328,36,21,true);
-        instructions=UI.Text(quick,"",22,53,322,55,14);
-        checkWall=UI.Action(quick,"2   Check grid",183,118,153,40,CheckDisplay);
-        setupWall=UI.Action(quick,"1   Set up",22,118,153,40,SetupOutput);
-        setupState=UI.Text(quick,"",22,162,325,30,13,true);
-        UI.Add(quick,new Panel{BackColor=UI.Line},22,199,314,1);
-        UI.Text(quick,"Distance (m)",22,208,316,28,15,true);
+        destination=UI.Text(quick,"",22,29,328,34,22,true);
+        instructions=UI.Text(quick,"",22,63,322,49,14);
+        checkWall=UI.Action(quick,"2   Check grid",183,115,153,36,CheckDisplay);
+        setupWall=UI.Action(quick,"1   Set up",22,115,153,36,SetupOutput);
+        setupState=UI.Text(quick,"",22,6,325,24,13,true);
+        UI.Add(quick,new Panel{BackColor=UI.Line},22,162,314,1);
+        foreach(var link in new[]{toolsButton,galleryButton,saveRoom,loadRoom})link.BackColor=head.BackColor;
+        UI.Text(quick,"Time of day",22,169,316,24,14,true);
+        int[] order={1,0,2};
+        for(int i=0;i<3;i++){
+            int slot=order[i];
+            periods[slot]=UI.Action(quick,light.Items[slot],22+106*i,196,102,36,delegate{light.SelectedIndex=slot;});
+        }
+        UI.Text(quick,"Distance (m)",22,239,316,24,14,true);
         for(int i=0;i<4;i++){
             int j=i;
-            quickRanges[i]=UI.Action(quick,ranges[i].ToString(),22+80*i,240,74,39,delegate{values[3].Text=ranges[j].ToString();});
+            quickRanges[i]=UI.Action(quick,ranges[i].ToString(),22+80*i,266,74,36,delegate{values[3].Text=ranges[j].ToString();});
             quickRanges[i].AccessibleName=ranges[i]+" metres";
         }
-        UI.Text(quick,"Figures",22,289,316,27,15,true);
+        UI.Text(quick,"Figures",22,309,316,24,14,true);
         for(int i=0;i<6;i++){
             int j=i;
-            quickCounts[i]=UI.Action(quick,numbers[i].ToString(),22+53*i,320,49,39,delegate{countBox.Text=numbers[j].ToString();});
+            quickCounts[i]=UI.Action(quick,numbers[i].ToString(),22+53*i,336,49,36,delegate{countBox.Text=numbers[j].ToString();});
             quickCounts[i].AccessibleName=numbers[i]+" figures";
         }
-        defaults=UI.Action(quick,"Reset scene",22,381,153,38,ResetScene);
-        transfer=UI.Action(quick,"Room file…",183,381,153,38,RoomFiles);
-        summary=UI.Text(quick,"",22,427,316,36,13);
+        defaults=UI.Action(quick,"Reset scene",22,383,153,36,ResetScene);
+        transfer=UI.Action(quick,"Room file…",183,383,153,36,RoomFiles);
+        summary=UI.Text(quick,"",22,422,316,40,13);
         quickStatus=UI.Text(bottom,"",22,5,300,33,17,true);
         quickDetail=UI.Text(bottom,"",22,35,300,31,13);
         quickDetail.AutoEllipsis=true;
@@ -75,13 +86,19 @@ public partial class Desk {
     void FitQuick(int w){
         if(quick==null)return;
         quick.Bounds=right.Bounds;
+        int gap=Math.Min(24,Math.Max(0,(quick.Height-465)/5));
+        foreach(Control c in quick.Controls){
+            if(c.Tag==null)c.Tag=c.Top;
+            int y=(int)c.Tag;
+            c.Top=y+gap*(y>=383?5:y>=309?4:y>=239?3:y>=169?2:y>=115?1:0);
+        }
         switchDesk.Left=w-148;
         calibrate.Left=w-284;saveRoom.Left=w-(Simple?266:402);loadRoom.Left=w-(Simple?384:520);
-        galleryButton.Visible=Simple && loadRoom.Left>=408;
+        galleryButton.Visible=Simple;
         notice.Left=galleryButton.Visible?414:320;
         notice.Width=Math.Max(0,loadRoom.Left-notice.Left-8);
         notice.Visible=notice.Width>50;
-        if(!Simple && w<850){measureMode.Width=90;measureMode.Left=184;}
+        if(!Simple && w<850){measureMode.Width=Math.Min(93,w-716);measureMode.Left=188;}
         else{measureMode.Width=109;measureMode.Left=198;}
         startWall.Left=w-204;endWall.Left=w-318;
         if(Simple)blank.Left=w-450;
@@ -107,6 +124,10 @@ public partial class Desk {
         setupWall.Enabled=live==null;
         transfer.Enabled=live==null;
         if(chosen.Length>1){instructions.Text="Use Advanced for multi-screen projection.";readyToShow=false;}
+        for(int i=0;i<3;i++){
+            periods[i].Enabled=light.Enabled;
+            UI.Select(periods[i],(mode.SelectedIndex==16?2:light.SelectedIndex)==i);
+        }
         bool editable=AdaptiveScene.Supports(mode.SelectedIndex) && showObject.Checked;
         for(int i=0;i<4;i++){
             quickRanges[i].Enabled=editable;
@@ -117,7 +138,7 @@ public partial class Desk {
             UI.Select(quickCounts[i],countBox.Text==numbers[i].ToString());
         }
         summary.Text=editable && frame!=null?Photography.Description(frame.Pattern,(int)Math.Ceiling(target.Width*AdaptiveScene.Zoom(frame)),(int)Math.Ceiling(target.Height*AdaptiveScene.Zoom(frame))):!editable?"Use Reset scene for a standard figure layout.":"Reset keeps room measurements and saved presets.";
-        if(editable && frame!=null)summary.Text+=" · "+AdaptiveScene.Status(frame);
+        if(editable && frame!=null)summary.Text=light.Items[frame.Light]+" · "+summary.Text+" · "+AdaptiveScene.Status(frame);
         quickDetail.Width=quickStatus.Width=body.Width-(live==null?240:474);
         quickStatus.Text=live==null?"Preview only":dark?"Screen blanked":published!=Fingerprint()?"Changes pending":outputs[0].Surface.Preview?"Laptop preview":"Showing on screen";
         quickStatus.ForeColor=live!=null && !dark?UI.Green:UI.Ink;

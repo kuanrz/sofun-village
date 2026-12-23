@@ -6,10 +6,10 @@ using System.Reflection;
 using System.Globalization;
 
 static class UI {
-    public static readonly Color Ink=Color.FromArgb(236,241,246), Sub=Color.FromArgb(169,185,199),
-        Surface=Color.FromArgb(10,16,23), Green=Color.FromArgb(89,229,202), Line=Color.FromArgb(61,75,87),
-        Pale=Color.FromArgb(23,64,64), Alert=Color.FromArgb(255,149,119);
-    public static readonly Color PanelColor=Color.FromArgb(17,26,36), Field=Color.FromArgb(27,40,53);
+    public static readonly Color Ink=Color.FromArgb(244,248,246), Sub=Color.FromArgb(181,195,196),
+        Surface=Color.FromArgb(10,14,16), Green=Color.FromArgb(112,235,194), Line=Color.FromArgb(61,75,87),
+        Pale=Color.FromArgb(29,73,64), Alert=Color.FromArgb(255,149,119);
+    public static readonly Color PanelColor=Color.FromArgb(22,28,30), Field=Color.FromArgb(39,48,51);
     public static Font Type(float px,bool strong=false){return new Font(strong?"Segoe UI Semibold":"Segoe UI",px,FontStyle.Regular,GraphicsUnit.Pixel);}
     public static T Add<T>(Control p,T c,int x,int y,int w,int h) where T:Control {
         c.SetBounds(x,y,w,h);p.Controls.Add(c);return c;
@@ -19,15 +19,36 @@ static class UI {
     }
     public static Button Action(Control p,string text,int x,int y,int w,int h,Action click,bool primary=false){
         var b=Add(p,new Button{Text=text,Font=Type(14,true),FlatStyle=FlatStyle.Flat,BackColor=primary?Green:UI.Field,ForeColor=primary?Surface:Ink,UseVisualStyleBackColor=false,Cursor=Cursors.Hand},x,y,w,h);
+        b.FlatAppearance.BorderSize=0;
         b.FlatAppearance.BorderColor=primary?Green:Line;
         b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(145,246,222):Pale;
         b.Paint+=delegate(object sender,PaintEventArgs e){
-            if(b.Enabled)return;
+            if(b.Enabled){
+                if(b.BackColor==Pale)using(var line=new SolidBrush(Green))e.Graphics.FillRectangle(line,0,b.Height-3,b.Width,3);
+                if(b.Focused)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(b.ClientRectangle,-4,-4),b.ForeColor,b.BackColor);
+                return;
+            }
             var interior=Rectangle.Inflate(b.ClientRectangle,-1,-1);
             using(var brush=new SolidBrush(Field))e.Graphics.FillRectangle(brush,interior);
             TextRenderer.DrawText(e.Graphics,b.Text,b.Font,interior,Sub,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);
         };
         b.Click+=delegate{click();};return b;
+    }
+    public static void Tile(Graphics g,Button b,bool selected){
+        var pic=b.Tag as Bitmap;
+        if(pic==null || b.Width<1 || b.Height<1)return;
+        var area=b.ClientRectangle;
+        float scale=Math.Max(b.Width/(float)pic.Width,b.Height/(float)pic.Height);
+        float sw=b.Width/scale,sh=b.Height/scale;
+        g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        g.DrawImage(pic,area,(pic.Width-sw)/2,(pic.Height-sh)/2,sw,sh,GraphicsUnit.Pixel);
+        var fade=new Rectangle(0,Math.Max(0,b.Height-54),b.Width,54);
+        using(var gradient=new System.Drawing.Drawing2D.LinearGradientBrush(fade,Color.FromArgb(0,Surface),Color.FromArgb(249,Surface),90f))g.FillRectangle(gradient,fade);
+        TextRenderer.DrawText(g,b.Text,b.Font,new Rectangle(6,b.Height-31,b.Width-12,25),Color.White,
+            TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+        if(selected)using(var line=new SolidBrush(Green))g.FillRectangle(line,0,b.Height-4,b.Width,4);
+        if(b.Focused || b.ClientRectangle.Contains(b.PointToClient(Cursor.Position)))
+            using(var pen=new Pen(Ink,2))g.DrawRectangle(pen,1,1,b.Width-2,b.Height-2);
     }
     public static Choice Pick(Control p,string title,string[] items,int x,int y,int width){
         var b=Add(p,new Choice{AccessibleName=title,BackColor=UI.Field,ForeColor=Ink,Font=Type(14),Cursor=Cursors.Hand},x,y,width,36);
@@ -49,7 +70,7 @@ static class UI {
     public static void Select(Button b,bool selected){
         b.BackColor=selected?Pale:UI.Field;b.ForeColor=selected?Green:Ink;
         b.FlatAppearance.BorderColor=selected?Green:Line;
-        b.FlatAppearance.MouseOverBackColor=selected?Pale:Surface;
+        b.FlatAppearance.MouseOverBackColor=selected?Pale:Line;
     }
 }
 public partial class Desk {
@@ -94,6 +115,12 @@ public partial class Desk {
         RefreshDraft();
     }
     public CheckBox showObject=new CheckBox();
+    static readonly string[] SceneFiles={"outdoor","urban","indoor","atrium","rainforest","waterfront","heritage","garden","courtyard","civic","coastal"};
+    static Bitmap SceneThumb(int index,int period){
+        string suffix=period==1?"-morning":period==2?"-night":"";
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(SceneFiles[index]+suffix+".thumb"))
+        using(var img=Image.FromStream(stream))return new Bitmap(img);
+    }
     string Fingerprint(){return string.Join("|",Fields().Concat(Placement()).Concat(new[]{mode.SelectedIndex.ToString(),fixture.SelectedIndex.ToString(),showObject.Checked.ToString(),light.SelectedIndex.ToString(),weather.SelectedIndex.ToString(),rain.Value.ToString(),fog.Value.ToString(),motion.SelectedIndex.ToString(),draft.Frame==null?"":draft.Frame.Motion.ToString(),framing.SelectedIndex.ToString(),volume.ToString(),drifting.ToString(),artId}));}
     TextBox Entry(Panel p,int i,string name,string initial,int x,int y,int w){
         return values[i]=UI.Input(p,name,initial,x,y,w,delegate{RefreshDraft();});
@@ -111,7 +138,7 @@ public partial class Desk {
             var g=e.Graphics;
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using(var pen=new Pen(UI.Green,2)){
-                g.DrawEllipse(pen,23,20,24,24);
+                for(int i=0;i<4;i++)g.DrawArc(pen,22,19,26,26,12+90*i,66);
                 g.DrawLine(pen,19,32,29,32);g.DrawLine(pen,41,32,51,32);
                 g.DrawLine(pen,35,16,35,26);g.DrawLine(pen,35,38,35,48);
                 using(var dot=new SolidBrush(UI.Green))g.FillEllipse(dot,33,30,4,4);
@@ -124,28 +151,23 @@ public partial class Desk {
         calibrate=UI.Action(head,"Calibrate…",0,14,126,36,delegate{OpenGuide(false);});
         calibrate.ForeColor=UI.Green;calibrate.FlatAppearance.BorderColor=UI.Green;
         left=UI.Add(body,new Panel{BackColor=UI.Surface},0,65,520,460);
-        title=UI.Text(left,"Preview",22,6,245,40,18,true);
+        title=UI.Text(left,"Preview",22,6,245,40,21,true);title.AutoEllipsis=true;
         draftState=UI.Text(left,"",265,6,230,40,14,true);draftState.TextAlign=ContentAlignment.MiddleRight;
         UI.Add(left,draft,22,50,460,260);
         info=UI.Text(left,"",22,312,460,48);
         previousScenes=UI.Action(left,"‹",0,0,30,60,delegate{ShowCards(scenePage-1);});
         nextScenes=UI.Action(left,"›",0,0,30,60,delegate{ShowCards(scenePage+1);});
+        foreach(var arrow in new[]{previousScenes,nextScenes}){arrow.Font=UI.Type(25);arrow.BackColor=UI.Surface;}
         previousScenes.AccessibleName="Previous scenes";nextScenes.AccessibleName="Next scenes";
-        string[] files={"outdoor","urban","indoor","atrium","rainforest","waterfront","heritage","garden","courtyard","civic","coastal"};
+
         for(int i=0;i<photos.Length;i++){
             int j=i;
             var b=photos[i]=UI.Action(left,Scenes[i],0,0,110,88,delegate{ApplyScene(j);});
             b.TextAlign=ContentAlignment.BottomCenter;b.Font=UI.Type(13,true);
             b.AccessibleName=Scenes[i]+" scene";
-            using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(files[i]+".thumb"))
-            using(var img=Image.FromStream(stream))b.Tag=new Bitmap(img);
+            b.Tag=SceneThumb(i,0);
             b.Paint+=delegate(object sender,PaintEventArgs e){
-                var pic=(Bitmap)b.Tag;
-                int w=b.Width-8,h=b.Height-32;
-                float scale=Math.Max(w/(float)pic.Width,h/(float)pic.Height);
-                float sw=w/scale,sh=h/scale;
-                e.Graphics.DrawImage(pic,new Rectangle(4,4,w,h),(pic.Width-sw)/2,(pic.Height-sh)/2,sw,sh,GraphicsUnit.Pixel);
-                if(mode!=null && mode.SelectedIndex==views[j])using(var pen=new Pen(UI.Green,2))e.Graphics.DrawRectangle(pen,1,1,b.Width-2,b.Height-2);
+                UI.Tile(e.Graphics,b,mode!=null && mode.SelectedIndex==views[j]);
             };
             b.Disposed+=delegate{((Bitmap)b.Tag).Dispose();};
         }

@@ -7,14 +7,32 @@ using System.Runtime.InteropServices;
 
 public partial class Desk {
     Button toolsButton;
-    internal Form SceneGallery(){
+    internal Form SceneGallery(int initial=-1){
         var f=Sheet("Select a scene",748,490);
         UI.Text(f,"Scenes",18,8,152,38,23,true);
-        UI.Text(f,"Keeps your layout and distance. Resets lighting and weather.",188,8,544,38,14);
+        int period=initial<0?light.SelectedIndex:initial;
+        var times=new Button[3];
+        var tiles=new Button[photos.Length];
+        Action<int> select=delegate(int value){
+            period=value;
+            for(int j=0;j<3;j++)UI.Select(times[j],j==period);
+            for(int j=0;j<tiles.Length;j++){
+                var old=tiles[j].Tag as Bitmap;
+                tiles[j].Tag=SceneThumb(j,period);
+                if(old!=null)old.Dispose();
+                tiles[j].Invalidate();
+            }
+        };
+        int[] order={1,0,2};
+        for(int c=0;c<3;c++){
+            int slot=order[c];
+            times[slot]=UI.Action(f,light.Items[slot],395+c*114,9,109,36,delegate{select(slot);});
+        }
+        UI.Text(f,"Choose a time, then a scene. Switching scenes clears weather.",17,436,532,36,14);
         for(int i=0;i<photos.Length;i++){
             int index=i;
-            var tile=UI.Action(f,Scenes[i],16+i%4*181,56+i/4*143,173,135,delegate{
-                f.Tag=index;f.DialogResult=DialogResult.OK;
+            var tile=tiles[i]=UI.Action(f,Scenes[i],16+i%4*181,56+i/4*125,173,117,delegate{
+                f.Tag=Tuple.Create(index,period);f.DialogResult=DialogResult.OK;
             });
             tile.Font=UI.Type(13,true);
             tile.TextAlign=ContentAlignment.BottomCenter;
@@ -22,11 +40,12 @@ public partial class Desk {
             if(mode.SelectedIndex==SceneViews[i]){
                 tile.ForeColor=UI.Green;tile.FlatAppearance.BorderColor=UI.Green;tile.FlatAppearance.BorderSize=2;
             }
+            tile.Disposed+=delegate{if(tile.Tag!=null)((Bitmap)tile.Tag).Dispose();};
             tile.Paint+=delegate(object sender,PaintEventArgs e){
-                e.Graphics.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                e.Graphics.DrawImage((Bitmap)photos[index].Tag,5,5,163,96);
+                UI.Tile(e.Graphics,tile,mode.SelectedIndex==SceneViews[index]);
             };
         }
+        select(period);
         f.CancelButton=UI.Action(f,"Back",559,433,173,44,delegate{f.DialogResult=DialogResult.Cancel;});
         return f;
     }
@@ -129,11 +148,11 @@ public partial class Desk {
         tick.Tick+=delegate{statusLabel.Text=updateState;};tick.Start();f.Disposed+=delegate{tick.Dispose();};
         UI.Action(f,"Check now",22,424,120,36,CheckVersion);
         UI.Action(f,"Releases",152,424,114,36,delegate{BrowseRelease("latest");});
-        UI.Action(f,"Get v0.8 ZIP",276,424,126,36,delegate{BrowseRelease("tag/v0.8.0");});
+        UI.Action(f,"Get v0.9 ZIP",276,424,126,36,delegate{BrowseRelease("tag/v0.9.0");});
         Button rollback=null;
         rollback=UI.Action(f,"Roll back…",412,424,138,36,delegate{Rollback(f,rollback);});
         rollback.Enabled=live==null;
-        UI.Text(f,"Rollback verifies the original v0.8 ZIP and extracts it to a new folder. Keep both folders. Only open one version at a time.",22,471,395,76,13);
+        UI.Text(f,"Rollback verifies the original v0.9 ZIP and extracts it to a new folder. Keep both folders. Only open one version at a time.",22,471,395,76,13);
         f.CancelButton=UI.Action(f,"Close",435,493,115,39,delegate{f.Close();});
         return f;
     }

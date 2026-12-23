@@ -2,6 +2,14 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.10.0 · KUA-117
+
+Open **Scenes**, select Morning, Day or Night and choose a tile. Each of the eleven modeled environments has three 5376 × 3024 renders. Changing time in the same environment keeps weather settings. Changing environments clears weather. Apply to the output with F5.
+
+The lighting is baked in Blender Cycles. The three rigs vary sunlight, sky illumination, material reflections, practical fixtures and distance haze. Indoor modes use different electric lighting. The outdoor ground has additional texture variation. The camera and physical placement model are unchanged. These are artistic lighting conditions, with no solar ephemeris, measured lux or facility survey. Photo and custom background modes retain their existing treatment. Gallery thumbnails depict bundled scenes.
+
+The app keeps one decoded scene background, keyed by period and scene, plus the existing output surfaces. The larger package trades storage for a fixed rendering workload on laptops. Recovery accepts the verified v0.9.0 release ZIP. The self-test checks all embedded dimensions, switches back to day after night in every environment, and exports comparison captures under build.
+
 ## v0.9.0 · KUA-116
 
 Use Scenes to browse eleven new 5376 × 3024 Cycles renders. F1 opens setup help, diagnostics, automatic backup recovery (up to 12 versions per existing setup), optional private release checks and a separate-folder rollback to the verified v0.8.0 archive. The environment panel measures software weather cost at up to 4K. Automatic effects reduction can be disabled. Large fog layers are cached when memory allows.

@@ -32,6 +32,11 @@ static class Checks {
             using(var panel=new Panel{BackColor=form.BackColor,Size=form.ClientSize,Font=form.Font,ForeColor=form.ForeColor}){
                 foreach(var c in form.Controls.Cast<Control>().ToArray())panel.Controls.Add(c);
                 panel.CreateControl();panel.PerformLayout();
+                if(name.StartsWith("gallery")){
+                    var tiles=panel.Controls.OfType<Button>().Where(b=>b.Tag is Bitmap).ToArray();
+                    Check(tiles.Length==11 && tiles.All(b=>panel.ClientRectangle.Contains(b.Bounds)
+                        && !panel.Controls.Cast<Control>().Any(c=>c!=b && c.Bounds.IntersectsWith(b.Bounds))),"gallery spacing "+name);
+                }
                 Snap(panel,name);
             }
         }
@@ -43,11 +48,13 @@ static class Checks {
         Check(Desk.AlignmentResult(39.37008,"39.37","39.37",out report),"inch ruler");
         SheetSnap(d.AlignmentSheet(Room.Parse(new[]{"4","2.25","5","100","0","0","1000","1000","0","0"},0,0),new Rectangle(0,0,1920,1080),1,true),"alignment");
         SheetSnap(d.EnvironmentSheet(),"environment");
-        SheetSnap(d.SceneGallery(),"gallery");
+        SheetSnap(d.SceneGallery(0),"gallery");
+        SheetSnap(d.SceneGallery(1),"gallery-morning");
+        SheetSnap(d.SceneGallery(2),"gallery-night");
         SheetSnap(d.SupportSheet(),"tools");
         SheetSnap(d.TourSheet(),"tour");
         Check(!d.Report().Contains(temp) && d.Report().Contains("Main display"),"offline diagnostics");
-        Check(Releases.Compare("v0.10.1").Contains("available") && Releases.Compare("v0.9.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
+        Check(Releases.Compare("v0.10.1").Contains("available") && Releases.Compare("v0.10.0").Contains("Up to date") && Releases.Compare("junk").Contains("Unknown"),"release check");
         var live=d.live;
         d.volume=24;d.drifting=true;d.SavePreset("Rain room");
         Check(d.Star("Rain room"),"favourite enabled");
@@ -208,9 +215,44 @@ static class Checks {
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
             foreach(var name in new[]{"indoor","urban","outdoor","atrium","rainforest","waterfront","heritage","garden","courtyard","civic","coastal"}){
-                using(var stream=typeof(Room).Assembly.GetManifestResourceStream(name+"-uhd.jpg"))
+                foreach(string suffix in new[]{"-uhd.jpg","-morning.jpg","-night.jpg"})
+                using(var stream=typeof(Room).Assembly.GetManifestResourceStream(name+suffix))
                 using(var image=Image.FromStream(stream))
                     Check(image.Size==new Size(5376,3024),"native source "+name);
+            }
+            // Exercise each embedded variant through the normal projection and cache.
+            foreach(int scene in new[]{9,8,10,17,18,19,20,21,22,23,24}){
+                var room=Room.Parse(new[]{"4","2.25","5","100","0","0","455","1145","0","0"},scene,6);
+                room.Arrange(new[]{"4","0","1","0.45","0","0","0"});
+                room.Visible=false;
+                using(var bmp=new Bitmap(1280,720))
+                using(var g=Graphics.FromImage(bmp)){
+                    var samples=new List<string>();
+                    foreach(int period in new[]{0,1,2,0}){
+                        room.Light=period;
+                        Projection.Paint(g,bmp.Size,room,false,0,1);
+                        samples.Add(string.Join(",",Enumerable.Range(1,9).Select(j=>bmp.GetPixel(128*j,72*j).ToArgb())));
+                        if(samples.Count<=3)bmp.Save("build/lighting-"+scene+"-"+period+".png",ImageFormat.Png);
+                    }
+                    Check(samples.Distinct().Count()==3 && samples[0]==samples[3],"lighting cache "+scene);
+                    if(scene==9){
+                        room.Visible=true;
+                        using(var art=new Bitmap(64,128)){
+                            using(var ink=Graphics.FromImage(art))ink.Clear(Color.White);
+                            room.Artwork=art;
+                            var box=room.Bounds(bmp.Width,bmp.Height);
+                            foreach(int period in new[]{1,2,0}){
+                                room.Light=period;
+                                Projection.Paint(g,bmp.Size,room,false,0,1);
+                                var c=bmp.GetPixel((int)(box.Left+box.Width/2),(int)(box.Top+box.Height/2));
+                                Check(period==1?c.R>c.B:period==2?c.B>c.R:c.R==255 && c.B==255,"stock lighting "+period);
+                            }
+                            room.Fixture=5;room.Light=2;
+                            Projection.Paint(g,bmp.Size,room,false,0,1);
+                            Check(bmp.GetPixel((int)(box.Left+box.Width/2),(int)(box.Top+box.Height/2)).R==255,"custom artwork keeps colour");
+                        }
+                    }
+                }
             }
             var cameraRows=new List<string>();
             foreach(int scene in new[]{8,9,10,17,18,19,20,21,22,23,24}){
@@ -243,6 +285,16 @@ static class Checks {
                 var r=new Room{Width=4,Height=height,Eye=5,Pattern=8};
                 Check(Math.Abs(AdaptiveScene.Zoom(r)*r.Camera.Lens*Math.Max(r.Width,r.Height*16/9)/36-5)<.001,
                     "lens cover for height "+height);
+            }
+            using(var demo=new Desk(true,temp+".demo")){
+                demo.ClientSize=new Size(1366,768);demo.ResetScene();demo.SetSimple(true);demo.FitView();
+                demo.body.Parent=null;demo.body.CreateControl();
+                demo.periods[1].PerformClick();
+                Check(demo.draft.Frame.Light==1 && demo.live==null,"morning private");
+                Snap(demo.body,"console");
+                demo.ClientSize=new Size(814,608);demo.FitView();demo.ApplyScene(3,2);
+                Check(demo.periods[2].BackColor==UI.Pale && demo.periods[2].Right<=demo.periods[2].Parent.Width,"compact night");
+                Snap(demo.body,"console-small");demo.SetSimple(false);demo.Go(0);Snap(demo.body,"advanced");demo.body.Dispose();
             }
             using(var easy=new Desk(true,temp+".guided")){
                 easy.ConfirmGrid();Check(easy.RoomChecked,"grid saved");
@@ -341,6 +393,10 @@ static class Checks {
                           scene.Range==initial.Range && scene.ObjectH==initial.ObjectH && d.live==initial,"private local scene "+i);
                 }
                 Check(d.draft.Frame.Light==2,"night preset");
+                d.ApplyScene(0,2);
+                d.weather.SelectedIndex=1;
+                d.ApplyScene(0,1);
+                Check(d.draft.Frame.Light==1 && d.draft.Frame.Weather==1 && initial==d.live,"preview time retains weather");
                 d.ApplyScene(0);
                 Check(initial.Artwork!=null && initial.ObjectW==455 && initial.ObjectH==1145,"UK 11 embedded");
                 d.fixture.SelectedIndex=2;
@@ -465,7 +521,7 @@ static class Checks {
                 Check(d.values[0].Text=="157.4803" && d.widthsBox.Text.StartsWith("15.748") && d.draft.Frame.Tops.SequenceEqual(positions.Tops),"inch layout");
                 d.measureMode.SelectedIndex=0;
                 Check(d.widthsBox.Text=="0.4 0.5 0.6" && d.draft.Frame.Centres.SequenceEqual(positions.Centres),"exact roundtrip");
-                for(int scene=8;scene<=10;scene++){
+                foreach(int scene in new[]{8,9,10,17,18,19,20,21,22,23,24}){
                     d.mode.SelectedIndex=scene;
                     var colours=new HashSet<Color>();
                     for(int t=0;t<3;t++){

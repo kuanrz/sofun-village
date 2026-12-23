@@ -31,14 +31,18 @@ def box(x,y,z,w,d,h,m,bevel=0):
  return ob
 def aim(ob,v):ob.rotation_euler=(Vector(v)-ob.location).to_track_quat('-Z','Y').to_euler()
 def light(pos,target,power,size,kind='AREA'):
- b.ops.object.light_add(type=kind,location=pos);o=b.context.object;o.data.energy=power;o.data.color=(1,.92,.79);aim(o,target)
+ bdata=b.data.lights.new('fixture',kind);o=b.data.objects.new('fixture',bdata);s.collection.objects.link(o);o.location=pos;o.data.energy=power;o.data.color=(1,.92,.79);aim(o,target)
  if kind=='AREA':o.data.size=size
  else:o.data.angle=size
+ return o
 def number(x,y,z,label,sz,m):
  b.ops.object.text_add(location=(x,y,z),rotation=(math.pi/2,0,0));t=b.context.object.data;t.body=label;t.size=sz;t.align_x='CENTER';t.align_y='CENTER';t.materials.append(m);return b.context.object
 def camera(pos,target,lens):
  b.ops.object.camera_add(location=pos);s.camera=b.context.object;s.camera.data.lens=lens;aim(s.camera,target)
-for scene in args[1:]:
+sys.path.insert(0,str(root))
+import daylight
+for job in args[1:]:
+ scene,period=job.split(':') if ':' in job else (job,'day')
  b.ops.wm.read_factory_settings(use_empty=True);s=b.context.scene;random.seed(4)
  s.render.engine='CYCLES';s.cycles.samples=5 if res<1000 else (32 if scene in ("outdoor","reference100","indoor") else 18);s.cycles.use_denoising=True;s.cycles.max_bounces=6
  pref=b.context.preferences.addons['cycles'].preferences;pref.compute_device_type='OPTIX';pref.get_devices()
@@ -151,6 +155,19 @@ for scene in args[1:]:
    box(0,165,-.15,65,350,.3,grass)
    backdrop(365,396,51)
    bank=mat((.76,1.56,.51),.87,'leafy_grass',6)
+   # Break up repeated ground tiles with broad uneven moisture and wear.
+   for soil in (grass,bank):
+    nodes=soil.node_tree.nodes;wire=soil.node_tree.links.new
+    base=nodes.get('Principled BSDF').inputs['Base Color']
+    patch=nodes.new('ShaderNodeTexNoise');patch.inputs['Scale'].default_value=.32
+    patch.inputs['Detail'].default_value=6
+    wire(nodes.new('ShaderNodeTexCoord').outputs['Object'],patch.inputs[0])
+    ramp=nodes.new('ShaderNodeValToRGB')
+    for key,pos,rgb in zip(ramp.color_ramp.elements,[.28,.72],[(.36,.39,.32,1),(1.26,1.02,.81,1)]):
+     key.position=pos;key.color=rgb
+    wire(patch.outputs[0],ramp.inputs[0])
+    shade=nodes.new('ShaderNodeMixRGB');shade.blend_type='MULTIPLY';shade.inputs[0].default_value=1
+    wire(base.links[0].from_socket,shade.inputs[1]);wire(ramp.outputs[0],shade.inputs[2]);wire(shade.outputs[0],base)
    for side in [-1,1]:
     box(side*17.4,165,1.52,12,350,2,bank).rotation_euler.y=-side*.54
    box(0,332,1.27,34,10,5,bank).rotation_euler.x=.55
@@ -325,5 +342,9 @@ for scene in args[1:]:
    inst=b.data.objects.new('section',None);inst.instance_type='COLLECTION';inst.instance_collection=module
    inst.location.y=index*step;s.collection.objects.link(inst)
  s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=98
- s.render.filepath=str(root/'build'/('v09-'+scene+'-'+str(res)+'.jpg'))
+ daylight.setup(s,scene,period,box,mat,light)
+ s.cycles.samples=5 if res<1000 else 16
+ s.cycles.denoising_use_gpu=True
+ s.render.image_settings.quality=95
+ s.render.filepath=str(root/'build'/('v10-'+scene+'-'+period+'-'+str(res)+'.jpg'))
  b.ops.render.render(write_still=True);print('RESULT',scene,res)

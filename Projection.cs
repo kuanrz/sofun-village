@@ -132,7 +132,8 @@ public static class Projection {
                         g.DrawLine(fine,0,y,w,y);
                     }
                 }
-                bool lightScene=r.Pattern>=4 && r.Pattern!=16;
+                bool relit=Photography.Relit(r);
+                bool lightScene=r.Pattern>=4 && r.Pattern!=16 && !relit;
                 if(lightScene && r.Artwork==null)Scenery.Lighting(g,r,w,h);
                 if(r.Visible || r.Pattern==1) {
                 for(int i=0;i<r.Count;i++){
@@ -141,7 +142,19 @@ public static class Projection {
                     g.InterpolationMode=InterpolationMode.HighQualityBicubic;
                     g.PixelOffsetMode=PixelOffsetMode.Half;
                     var src=r.Fixture==4?new RectangleF(396,720,89,230):new RectangleF(0,0,r.Artwork.Width,r.Artwork.Height);
-                    g.DrawImage(r.Artwork,b,src,GraphicsUnit.Pixel);
+                    if(relit && r.Light!=0 && r.Fixture!=5){
+                        // Match printed stock to the local lighting. Preserve custom colour charts.
+                        bool warm=r.Light==1,inside=AdaptiveScene.Covered(r.Pattern);
+                        var tint=new System.Drawing.Imaging.ColorMatrix();
+                        tint.Matrix00=warm?1f:inside?.70f:.58f;
+                        tint.Matrix11=warm?.88f:inside?.71f:.62f;
+                        tint.Matrix22=warm?.72f:inside?.77f:.73f;
+                        using(var attributes=new System.Drawing.Imaging.ImageAttributes()){
+                            attributes.SetColorMatrix(tint);
+                            attributes.SetWrapMode(WrapMode.TileFlipXY);
+                            g.DrawImage(r.Artwork,new[]{new PointF(b.Left,b.Top),new PointF(b.Right,b.Top),new PointF(b.Left,b.Bottom)},src,GraphicsUnit.Pixel,attributes);
+                        }
+                    }else g.DrawImage(r.Artwork,b,src,GraphicsUnit.Pixel);
                 }else g.FillRectangle(mint,b);
                 }
                 }

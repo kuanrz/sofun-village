@@ -5,9 +5,12 @@ $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | Where-Object { $_.Name -notin @("indoor.png","outdoor.png","urban.png","figures.png","indoor.jpg","urban.jpg","outdoor.jpg","indoor-hd.png","urban-hd.png") } | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
 New-Item -ItemType Directory -Force build | Out-Null
 Add-Type -AssemblyName System.Drawing
-foreach($item in Get-ChildItem -Path assets/*-uhd.jpg){
+$backgrounds=@(Get-ChildItem -Path assets/*-uhd.jpg,assets/*-morning.jpg,assets/*-night.jpg)
+if($backgrounds.Count -ne 33){throw "Expected 33 scene renders. Found $($backgrounds.Count)."}
+foreach($item in $backgrounds){
     $img=[Drawing.Image]::FromFile($item.FullName)
     try {
+        if($img.Width -ne 5376 -or $img.Height -ne 3024){throw "Unexpected scene resolution in $($item.Name)"}
         $thumb=[Drawing.Bitmap]::new(480,[int](480*$img.Height/$img.Width))
         $graphics=[Drawing.Graphics]::FromImage($thumb)
         try {

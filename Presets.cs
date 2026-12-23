@@ -87,13 +87,14 @@ public partial class Desk {
     }
     internal static readonly string[] Scenes={"Outdoor range","Urban blocks","Indoor hall","Bay Atrium","Rainforest Atrium","Waterfront Promenade","Heritage Arcade","Garden Conservatory","Tropical Courtyard","Civic Plaza","Coastal Pavilion","Toa Payoh","Bukit Timah","Bishan Park at night"};
     static readonly int[] SceneViews={9,10,8,17,18,19,20,21,22,23,24,14,15,16};
-    internal void ApplyScene(int index){
+    internal void ApplyScene(int index,int period=-1){
         // Scenes change the backdrop only. Retain room, figure scale, range and layout.
         loading=true;
         try{
+            bool same=mode.SelectedIndex==SceneViews[index];
             mode.SelectedIndex=SceneViews[index];
-            light.SelectedIndex=mode.SelectedIndex==16?2:mode.SelectedIndex==15?1:0;
-            weather.SelectedIndex=0;
+            light.SelectedIndex=period>=0?period:mode.SelectedIndex==16?2:mode.SelectedIndex==15?1:0;
+            if(!same || period<0)weather.SelectedIndex=0;
             activeName="";
         }finally{loading=false;}
         RefreshDraft();

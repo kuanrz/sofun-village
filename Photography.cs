@@ -30,15 +30,19 @@ static class Photography {
             }catch(Exception){continue;}
         }
     }
-    static string Resource(int index){
+    internal static bool Relit(Room r){
+        return AdaptiveScene.Supports(r.Pattern) && overrides[Index(r.Pattern)]==null;
+    }
+    static string Resource(int index,int period){
+        if(index>=3 && period!=0)return names[index]+(period==1?"-morning.jpg":"-night.jpg");
         return names[index]+(index>=3?"-uhd.jpg":".jpg");
     }
-    static Bitmap Load(int index,int width){
+    static Bitmap Load(int index,int width,int period){
         if(overrides[index]!=null){
             try{using(var stream=File.OpenRead(overrides[index]))return DecodeStream(stream,width);}
             catch(Exception){overrides[index]=null;sizes[index]=Uhd;width=Math.Min(width,Uhd.Width);}
         }
-        return Decode(Resource(index),width);
+        return Decode(Resource(index,period),width);
     }
     // A bounded luminance correction before interpolation keeps fine edges visible.
     // Do it once per decoded backdrop, never on the rain/fog animation loop.
@@ -65,7 +69,7 @@ static class Photography {
     static int Clamp(int value){return Math.Max(0,Math.Min(255,value));}
 
     internal static int LoadedWidth {get{return cached==null?0:cached.Width;}}
-    static int scene=-1;
+    static int scene=-1,cachedPeriod=-1;
     [StructLayout(LayoutKind.Sequential)]
     class Memory {public uint length=64,load; public ulong total,available,page,freePage,virtualSize,freeVirtual,extended;}
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In,Out]Memory info);
@@ -102,11 +106,12 @@ static class Photography {
         int n=Index(r.Pattern);
         float zoom=AdaptiveScene.Supports(r.Pattern)?AdaptiveScene.Zoom(r):1;
         int width=Tier(sizes[n],(int)Math.Ceiling(w*zoom),(int)Math.Ceiling(h*zoom),FreeMB());
-        if(scene!=n || cached==null || cached.Width<width || (cached.Width>width && FreeMB()<512)){
+        int period=AdaptiveScene.Supports(r.Pattern)?r.Light:0;
+        if(scene!=n || cachedPeriod!=period || cached==null || cached.Width<width || (cached.Width>width && FreeMB()<512)){
             if(cached!=null){cached.Dispose();cached=null;}
-            try{cached=Load(n,width);}
-            catch(OutOfMemoryException){cached=Decode(Resource(n),1024);}
-            scene=n;enhanced=false;
+            try{cached=Load(n,width,period);}
+            catch(OutOfMemoryException){cached=Decode(Resource(n,period),1024);}
+            scene=n;cachedPeriod=period;enhanced=false;
         }
         if(!enhanced && w>cached.Width && cached.Width<=1800 && FreeMB()>384){
             Detail(cached);enhanced=true;
@@ -173,6 +178,26 @@ static class AdaptiveScene {
             }
             if(!r.Visible || r.Fixture==0 || r.Fixture==3)return;
             g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            // Project the shadow edge away from the sun, using the direction in daylight.py.
+            // Only the open, unobstructed range has a known sun path across the entire row.
+            if(r.Pattern==9 && r.Framing==0 && r.Light!=2 && Photography.Relit(r)){
+                bool early=r.Light==1;
+                double height=r.ObjectH*.001;
+                double ratio=r.Range/(r.Range+height*(early?.74/.25:.49/.94));
+                double centre=w*(.5+r.X/r.Width),horizon=h*(.5-r.Y/r.Height);
+                double shift=w*r.Eye*height*(early?.64/.25:-.78/.94)/(r.Range*r.Width);
+                using(var shade=new SolidBrush(Color.FromArgb(r.HasWeather?40:78,15,25,34))){
+                    for(int i=0;i<r.Count;i++){
+                        var box=r.Bounds(w,h,i);
+                        if(Math.Abs(box.Bottom-h*r.GroundLine)>.5)continue;
+                        float farY=(float)(horizon+(box.Bottom-horizon)*ratio);
+                        float farX=(float)(centre+(box.Left-centre+shift)*ratio);
+                        if(box.Bottom-farY<.5)continue;
+                        g.FillPolygon(shade,new[]{new PointF(box.Left,box.Bottom),new PointF(box.Right,box.Bottom),
+                            new PointF(farX+box.Width*(float)ratio,farY),new PointF(farX,farY)});
+                    }
+                }
+            }
             int row=r.DepthRow;
             float labelY=y+(float)(camera.Horizon-(5.4-camera.Elevation)*camera.Lens/(20.25*100*row))*sh;
             float fontSize=Math.Min(Math.Min(.0132f*sh/row,.068f*h),gap*.48f);
@@ -191,6 +216,14 @@ static class AdaptiveScene {
                     float depth=Math.Min(Math.Min(b.Height*.09f,width*.12f),h-b.Bottom);
                     if(depth<.6f || width<2)continue;
                     float l=x-width/2, t=b.Bottom;
+                    if(Photography.Relit(r)){
+                        // Soft contact falloff beneath each footplate. Rebuilt only on scene changes.
+                        for(int k=4;k>=1;k--){
+                            float spread=k*depth*.52f;
+                            using(var contact=new SolidBrush(Color.FromArgb(12+5*(4-k),12,15,18)))
+                                g.FillEllipse(contact,l-spread,t-spread*.18f,width+2*spread,depth+spread);
+                        }
+                    }
                     g.FillEllipse(shadow,l-width*.09f,t+depth*.25f,width*1.24f,depth*1.32f);
                     g.FillRectangle(face,l,t,width,depth);
                     g.FillRectangle(top,l,t,width,depth*.26f);

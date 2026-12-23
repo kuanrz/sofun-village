@@ -26,7 +26,7 @@ Park in Bukit Panjang by Teojincheng (CC0)
 https://commons.wikimedia.org/wiki/File:Park_in_Bukit_Panjang,_Singapore.jpg
 
 SPECTRE scene artwork
-The eleven selectable range backgrounds are 5376 x 3024 Blender Cycles renders. Bay Atrium adapts the roof, finishes and bridge motifs of The Shoppes at Marina Bay Sands with an invented floor plan. Visual reference only, photograph by Allie Caulfield, no photo pixels embedded.
+The eleven selectable range backgrounds each have three 5376 x 3024 Blender Cycles renders for morning, day and night. Lighting is illustrative. Bay Atrium adapts the roof, finishes and bridge motifs of The Shoppes at Marina Bay Sands with an invented floor plan. Visual reference only, photograph by Allie Caulfield, no photo pixels embedded.
 https://commons.wikimedia.org/wiki/File:The_Shoppes_at_Marina_Bay_Sands,_Singapore_-_20120617-01.jpg
 Rainforest Atrium, Waterfront Promenade, Heritage Arcade, Garden Conservatory, Tropical Courtyard, Civic Plaza and Coastal Pavilion are original extended settings. The indoor hall is a visual interpretation with a fictional extended floor.
 https://www.mindef.gov.sg/news-and-events/latest-releases/2013oct04-news-releases-02473/
