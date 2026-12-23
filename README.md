@@ -2,9 +2,9 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
-## Local preview · KUA-108
+## v0.4.0 · KUA-108
 
-The operator desk uses a dark theme. The outdoor scene uses a generated backdrop with one support per visible figure and lane numbers on the overhead timber. See the operator guide for framing controls. This preview awaits visual review before publication.
+The operator desk uses a dark theme. The outdoor scene uses a generated backdrop with one support per visible figure and lane numbers on the overhead timber. See the operator guide for framing controls. SV7 saves scene framing. Earlier profiles open in Auto. The extracted Windows package passed 203 checks without the private reference. Physical projector and laptop testing remains.
 
 ## v0.3.0 · KUA-107
 
