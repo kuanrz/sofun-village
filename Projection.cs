@@ -9,11 +9,12 @@ using System.Collections.Generic;
 public partial class Room {
     public double Width, Height, Eye, Range, X, Y, ObjectW, ObjectH, Position, Yaw;
     public bool Visible=true;
+    public static bool PhotoOnly(int pattern){return pattern==7 || pattern==14 || pattern==15 || pattern==16;}
     public Bitmap Local,Artwork;
     public int Weather, Framing;
     public int Pattern, Fixture, Light;
-    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "Open field", "Rainforest trail", "Industrial courtyard", "Bukit Panjang", "Indoor hall", "Outdoor range", "Urban blocks", "Local photo", "Indoor range", "Tyneham range", "Toa Payoh", "Bukit Timah", "Bishan Park" };
-    public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture", "Fig 11 · sheet", "Fig 12 · sheet", "Fig 12c · sheet", "Fig 14 · sheet", "Fig 11 · triple" };
+    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "", "", "", "Bukit Panjang", "Indoor hall", "Outdoor range", "Urban blocks", "Local photo", "", "", "Toa Payoh", "Bukit Timah", "Bishan Park" };
+    public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture", "Fig 11 · redraw", "Fig 12 · redraw", "Fig 12c · redraw", "Fig 14 · redraw", "Fig 11 · triple" };
     public static double[] Diagonal(double diagonal,double aspectW,double aspectH,bool inches) {
         if(!(diagonal>0 && aspectW>0 && aspectH>0) || double.IsInfinity(diagonal+aspectW+aspectH)) throw new FormatException("Enter a positive diagonal and aspect ratio.");
         double unit=diagonal*(inches?.0254:.01)/Math.Sqrt(aspectW*aspectW+aspectH*aspectH);
@@ -22,7 +23,7 @@ public partial class Room {
         return new[]{w,h};
     }
     public static Room Parse(string[] fields, int pattern, int fixture) {
-        if(fields.Length!=10 || pattern<0 || pattern>=Names.Length || fixture<0 || fixture>=Fixtures.Length)
+        if(fields.Length!=10 || pattern<0 || pattern>=Names.Length || Names[pattern].Length==0 || fixture<0 || fixture>=Fixtures.Length)
             throw new FormatException("Check profile format.");
         double[] a = new double[fields.Length];
         for(int i=0;i<a.Length;i++) {
@@ -108,7 +109,7 @@ public static class Projection {
                 g.DrawString("LEFT",font,Brushes.White,10,10);
                 g.DrawString("RIGHT",font,Brushes.White,w-10-g.MeasureString("RIGHT",font).Width,10);
             } else {
-                if(r.Pattern>=12 || (r.Pattern>=8 && r.Pattern<=10))Photography.Draw(g,r,w,h);
+                if(r.Pattern>=14 || AdaptiveScene.Supports(r.Pattern))Photography.Draw(g,r,w,h);
                 else if(r.Pattern==11 || r.Pattern==7)Scenery.Cover(g,r.Pattern==11?r.Local:Images.Singapore,w,h,.5f,.5f);
 
                 else if(photo!=null)g.DrawImageUnscaled(photo,index*v.Width,0);
@@ -122,7 +123,8 @@ public static class Projection {
                         g.DrawLine(fine,0,y,w,y);
                     }
                 }
-                if(r.Pattern>=4 && r.Pattern!=16)Scenery.Lighting(g,r,w,h);
+                bool lightScene=r.Pattern>=4 && r.Pattern!=16;
+                if(lightScene && r.Artwork==null)Scenery.Lighting(g,r,w,h);
                 if(r.Visible || r.Pattern==1) {
                 for(int i=0;i<r.Count;i++){
                 RectangleF b=r.Bounds(w,h,i);
@@ -134,6 +136,7 @@ public static class Projection {
                 }else g.FillRectangle(mint,b);
                 }
                 }
+                if(lightScene && r.Artwork!=null)Scenery.Lighting(g,r,w,h);
                 if(weather)Atmosphere.Draw(g,r,w,h,0);
                 else if(r.Motion==0)Atmosphere.Draw(g,r,w,h,0,true);
             }
@@ -155,24 +158,14 @@ public class Canvas : Panel {
     public int Index,Count=1;
     public bool Preview=true,Diagram;
     public Canvas(){ DoubleBuffered=true; ResizeRedraw=true; BackColor=Color.Black; }
-    Bitmap photo;
-    Room cached;
-    protected override void Dispose(bool disposing){if(disposing){ReleaseStill();if(photo!=null)photo.Dispose();}base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){if(disposing)ReleaseStill();base.Dispose(disposing);}
     protected override void OnPaint(PaintEventArgs e){
-        if(Frame!=null && Frame.Pattern>=4 && Frame.Pattern<=6 && Width>1 && Height>1){
-            var size=Preview?Projection.Fit(ClientSize,Frame).Size:ClientSize;
-            if(photo==null || size!=photo.Size || cached.Pattern!=Frame.Pattern || cached.Width!=Frame.Width || cached.Height!=Frame.Height || cached.X!=Frame.X || cached.Y!=Frame.Y || cached.Eye!=Frame.Eye || cached.Yaw!=Frame.Yaw){
-                if(photo!=null)photo.Dispose();
-                photo=Panorama.Render(Frame,size.Width,size.Height,Index,Count);
-                cached=Frame;
-            }
-        }else if(photo!=null){photo.Dispose();photo=null;}
         if(Frame!=null && Frame.Moving && Width>1 && Height>1){
             if(still==null || still.Size!=ClientSize || fitted!=Preview){
                 ReleaseStill();
                 fitted=Preview;
                 still=new Bitmap(Width,Height,System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-                using(var g=Graphics.FromImage(still))Projection.Paint(g,ClientSize,Frame,Preview,Index,Count,photo,false);
+                using(var g=Graphics.FromImage(still))Projection.Paint(g,ClientSize,Frame,Preview,Index,Count,null,false);
                 Builds++;
             }
             var state=e.Graphics.Save();
@@ -184,7 +177,7 @@ public class Canvas : Panel {
             e.Graphics.TranslateTransform(area.Left-Index*area.Width,area.Top);
             Atmosphere.Draw(e.Graphics,Frame,area.Width*Count,area.Height,Time,false,Frame.Motion==0);
             e.Graphics.Restore(state);
-        }else Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,photo);
+        }else Projection.Paint(e.Graphics,ClientSize,Frame,Preview,Index,Count,null);
         if(Diagram && Frame!=null){
             var v=Projection.Fit(ClientSize,Frame);
             using(var ring=new Pen(Projection.Mint,1.5f)){

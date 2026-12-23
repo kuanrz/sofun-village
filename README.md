@@ -2,6 +2,10 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## Local review · KUA-109
+
+The three range cards use generated scenes. Outdoor maps 25 and 100 m to the first beam, 200 m to the second and 300 m to the third. Midpoints of 150 and 250 m select the farther row. Automatic height and lane separation follow depth. Manual settings override either axis independently. The four Singapore location photographs are scenery only. Five retired views have no preset migration. The redraws follow the supplied reference and use editable estimated dimensions.
+
 ## v0.4.0 · KUA-108
 
 The operator desk uses a dark theme. The outdoor scene uses a generated backdrop with one support per visible figure and lane numbers on the overhead timber. See the operator guide for framing controls. SV7 saves scene framing. Earlier profiles open in Auto. The extracted Windows package passed 203 checks without the private reference. Physical projector and laptop testing remains.
@@ -16,7 +20,7 @@ The one-line method uses half the first output width rounded down in pixels. Rec
 
 Weather timing in build/cost.txt compares 15 warmed 1080p DrawToBitmap frames per mode. It excludes setup, monitor presentation and frame pacing. Check the physical projector and integrated graphics on site.
 
-For scene authoring only, place the Poly Haven 2K JPEG Diffuse and nor_gl maps for the four credited materials in build/textures as material-Diffuse.jpg and material-nor_gl.jpg. Run render_scenes.py in Blender via the local batch wrapper with arguments `3840 outdoor indoor urban` on an OptiX workstation. Runtime requires neither Blender nor a dedicated GPU.
+To reproduce the legacy Blender renders in a separate checkout, place the Poly Haven 2K JPEG Diffuse and nor_gl maps for the four credited materials in build/textures as material-Diffuse.jpg and material-nor_gl.jpg. Run render_scenes.py in Blender via the local batch wrapper with arguments `3840 outdoor indoor urban` on an OptiX workstation. Runtime requires neither Blender nor a dedicated GPU.
 
 ## Laptop update · KUA-106
 
@@ -53,7 +57,7 @@ Review covered the desk at 940 × 650 and 814 × 608, the guide, the output and 
 
 ### Large screens
 
-For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The indoor and urban renders are 3840 × 2160. The generated outdoor image is 1672 × 941. Auto adjusts the crop for distance and row extent, then aligns the floor to the highest base. Wide and Close override the crop factor. Numbers are hidden when too small or outside the visible beam. Extreme heights or aspect ratios may crop the beam. Other photo modes keep fixed framing. These views use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
+For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The generated indoor, urban and outdoor images are 1672 × 941. Auto adjusts the crop for distance and row extent, then aligns the floor to the highest base. Wide and Close override the crop factor. Numbers are hidden when too small or outside the visible beam. Extreme heights or aspect ratios may crop the beam. Other photo modes keep fixed framing. These views use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
 
 Hidden tests render 3840 × 2160 and 7680 × 4320 and verify the calibrated square width to within one pixel. A synthetic 7680 × 4320 PNG preserves single-pixel stripes at the centre of one large output and across two 3840 × 4320 virtual tiles. See build/detail7680.png for the outdoor crop. This does not verify physical output resolution or projector optics.
 

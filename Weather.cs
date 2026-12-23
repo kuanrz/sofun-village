@@ -11,12 +11,12 @@ public partial class Room {
     public int Intensity=55;
     public int Motion;
     public bool Moving {get{return HasWeather && (Motion==1 || (Motion==0 && Weather!=2));}}
-    public bool HasWeather {get{return Pattern>=4 && Pattern!=8 && Pattern!=12 && Weather!=0 && Intensity>0;}}
+    public bool HasWeather {get{return Pattern>=4 && Pattern!=8 && Weather!=0 && Intensity>0;}}
 }
 
 static class Atmosphere {
     // Periodic noise across the entire wall. Cache a small alpha map, not a screen-sized cloud layer.
-    static Bitmap Clouds(int level){
+    static Bitmap Clouds(int level,bool night){
         const int w=256,h=96;
         var result=new Bitmap(w,h,PixelFormat.Format32bppPArgb);
         var data=new int[w*h];
@@ -36,7 +36,7 @@ static class Atmosphere {
         for(int i=0;i<data.Length;i++){
             double y=(i/w)/(double)h;
             int a=(int)(Math.Max(0,Math.Min(236,115+78*Math.Sin(y*Math.PI)+field[i]*114-55*y))*level/100);
-            data[i]=(a<<24)|((a*192/255)<<16)|((a*204/255)<<8)|(a*207/255);
+            data[i]=(a<<24)|((a*(night?39:192)/255)<<16)|((a*(night?57:204)/255)<<8)|(a*(night?76:207)/255);
         }
         var bits=result.LockBits(new Rectangle(0,0,w,h),ImageLockMode.WriteOnly,result.PixelFormat);
         try{Marshal.Copy(data,0,bits.Scan0,data.Length);}finally{result.UnlockBits(bits);}
@@ -47,12 +47,13 @@ static class Atmosphere {
         public int Level;
     }
     static readonly Mist[] layers={new Mist(),new Mist()};
-    static void Fog(Graphics g,int w,int h,int level,double time){
-        var layer=layers.FirstOrDefault(m=>m.Level==level) ?? layers[1];
+    static void Fog(Graphics g,int w,int h,int level,double time,bool night){
+        int key=night?-level:level;
+        var layer=layers.FirstOrDefault(m=>m.Level==key) ?? layers[1];
         if(layer!=layers[0]){layers[1]=layers[0];layers[0]=layer;}
-        if(layer.Level!=level){
+        if(layer.Level!=key){
             if(layer.Image!=null)layer.Image.Dispose();
-            layer.Image=Clouds(level);layer.Level=level;
+            layer.Image=Clouds(level,night);layer.Level=key;
         }
         int period=Math.Min(w,2*h);
         float drift=(float)((time*h*.037)%period);
@@ -69,13 +70,14 @@ static class Atmosphere {
     }
     public static void Draw(Graphics g,Room r,int w,int h,double time,bool baseOnly=false,bool rainOnly=false){
         if(!r.HasWeather)return;
-        if(!rainOnly && r.Weather>=2)Fog(g,w,h,r.Intensity,time);
+        if(!rainOnly && r.Weather>=2)Fog(g,w,h,r.Intensity,time,r.Light==2 || r.Pattern==16);
         if(r.Weather==2)return;
         if(!rainOnly && r.Weather==1)using(var tint=new SolidBrush(Color.FromArgb(r.Intensity*2/3,36,57,76)))g.FillRectangle(tint,0,0,w,h);
         if(baseOnly)return;
         int n=Math.Min(r.Motion==0?380:8000,Math.Max(1,(int)(r.Intensity*(r.Motion==0?2.2:19.0)*w/h)));
         var bounds=g.VisibleClipBounds;
-        using(var rain=new Pen(Color.FromArgb(45+r.Intensity/2,225,237,248),Math.Max(.8f,h/1160f))){
+        int alpha=(r.Light==2 || r.Pattern==16)?16+r.Intensity/4:36+r.Intensity/2;
+        using(var rain=new Pen(Color.FromArgb(alpha,211,228,240),Math.Max(.8f,h/1160f))){
             for(int i=0;i<n*4;i+=4){
                 double fall=drops[i]+time*(.54+.64*drops[i+1]);
                 float y=(float)((fall-Math.Floor(fall))*1.04-.04)*h;

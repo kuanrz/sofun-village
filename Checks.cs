@@ -103,7 +103,7 @@ static class Checks {
                 d.LoadRoom();Check(d.framing.SelectedIndex==0 && d.draft.Frame.Count==6,"SV6 auto camera");
                 d.countBox.Text="1";d.values[3].Text="100";
                 for(int i=6;i<=10;i++){
-                    d.fixture.SelectedIndex=i;Check(d.draft.Frame.Artwork!=null,"sheet "+i);
+                    d.fixture.SelectedIndex=i;Check(d.draft.Frame.Artwork!=null && d.draft.Frame.Artwork.Height>=500,"redraw "+i);
                     Check(d.draft.Frame.ObjectW==new[]{455,455,325,255,655}[i-6] &&
                           d.draft.Frame.ObjectH==new[]{1145,560,405,285,560}[i-6],"reference dimensions "+i);
                 }
@@ -134,7 +134,7 @@ static class Checks {
                 for(int i=0;i<Desk.Scenes.Length;i++){
                     d.ApplyScene(i);
                     var scene=d.draft.Frame;
-                    Check(scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
+                    Check(scene.Visible==(i<3) && scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
                           scene.Range==initial.Range && scene.ObjectH==initial.ObjectH && d.live==initial,"private local scene "+i);
                 }
                 Check(d.draft.Frame.Light==2,"night preset");
@@ -290,18 +290,47 @@ static class Checks {
                 d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==d.AutoDisplay(),"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);
-                foreach(int view in new[]{0,1,2,3,4,5,6,7,8,9,10,12,13,14,15,16}){
+                foreach(int view in new[]{0,1,2,3,7,8,9,10,14,15,16}){
                     d.mode.SelectedIndex=view;d.Present();
                     Check(d.live.Pattern==view,"view "+view);
+                    if(Room.PhotoOnly(view))Check(!d.live.Visible && !d.showObject.Enabled,"photo only "+view);
                     o.Surface.Size=new Size(800,450);Snap(o.Surface,"view"+view);
                 }
-                d.mode.SelectedIndex=5;
-                using(var all=Panorama.Render(d.draft.Frame,800,450,0,1))
-                using(var left=Panorama.Render(d.draft.Frame,400,450,0,2))
-                using(var right=Panorama.Render(d.draft.Frame,400,450,1,2)){
-                    for(int x=0;x<800;x++)for(int y=0;y<450;y+=27)
-                        if(all.GetPixel(x,y)!=(x<400?left:right).GetPixel(x%400,y))throw new Exception("seam");
-                    n++;
+                foreach(int retired in new[]{4,5,6,12,13})Check(Room.Names[retired].Length==0,"removed "+retired);
+                foreach(int sceneId in new[]{8,10}){
+                    var simulated=Room.Parse(new[]{"4","2.25","5","25","0","0","450","1100","0","0"},sceneId,6);
+                    var lanes=new[]{"3","0","1","0.45","0","0","0"};
+                    var nearBox=simulated.Arrange(lanes).Bounds(800,450);
+                    simulated.Range=200;
+                    var farBox=simulated.Arrange(lanes).Bounds(800,450);
+                    Check(farBox.Left>nearBox.Left && farBox.Bottom<nearBox.Bottom,"automatic perspective "+sceneId);
+                }
+                float span=1000,baseY=450;
+                for(int depthIndex=1;depthIndex<=3;depthIndex++){
+                    var fields=new[]{"4","2.25","5","100","0","0","450","1100","0","0"};
+                    fields[3]=(depthIndex*100).ToString();
+                    var test=Room.Parse(fields,9,6).Arrange(new[]{"3","0","1","0.45","0","0","0"});
+                    RectangleF left=test.Bounds(800,450),right=test.Bounds(800,450,2);
+                    Check(test.DepthRow==depthIndex && right.Left-left.Left<span && left.Bottom<baseY,"outdoor row "+depthIndex);
+                    span=right.Left-left.Left;baseY=left.Bottom;
+                }
+                d.mode.SelectedIndex=9;
+                using(var all=new Bitmap(800,450))
+                using(var half=new Bitmap(400,450)){
+                    using(var g=Graphics.FromImage(all))Projection.Paint(g,all.Size,d.draft.Frame,false,0,1);
+                    int maxError=0,changes=0;
+                    for(int tile=0;tile<2;tile++){
+                        using(var g=Graphics.FromImage(half))Projection.Paint(g,half.Size,d.draft.Frame,false,tile,2);
+                        for(int x=0;x<400;x++)for(int y=0;y<450;y+=27)
+                            {
+                                var aPixel=all.GetPixel(tile*400+x,y);
+                                var bPixel=half.GetPixel(x,y);
+                                if(aPixel!=bPixel)changes++;
+                                maxError=Math.Max(maxError,Math.Max(Math.Abs(aPixel.R-bPixel.R),Math.Max(Math.Abs(aPixel.G-bPixel.G),Math.Abs(aPixel.B-bPixel.B))));
+                            }
+                    }
+                    // GDI+ rounds bicubic samples differently at tile clip boundaries.
+                    Check(maxError<=1,"seam "+maxError+" changed "+changes);
                 }
                 d.fixture.SelectedIndex=4;
                 if(Images.Reference!=null){
@@ -322,13 +351,13 @@ static class Checks {
                 Check(d.measureMode.SelectedIndex==1 && d.light.SelectedIndex==2 && Close(d.draft.Frame.ObjectW,457.2),"custom inches and lighting saved");
                 var v2=File.ReadAllLines(temp).Take(21).ToArray();v2[0]="SV2";File.WriteAllLines(temp,v2);d.LoadRoom();
                 Check(d.measureMode.SelectedIndex==0 && d.light.SelectedIndex==0 && Close(d.draft.Frame.ObjectH,914.4),"SV2 migration");
-                d.mode.SelectedIndex=13;
+                d.mode.SelectedIndex=14;
                 using(var display=new Bitmap(7680,4320))
                 using(var gpu=Graphics.FromImage(display)){
                     Projection.Paint(gpu,display.Size,d.draft.Frame,false,0,1);
                     int decoded=Photography.LoadedWidth;
-                    Check(decoded>=1024 && decoded<=8160 && display.GetPixel(9,15).A==255,"8K photograph output");
-                    File.WriteAllText("build/photo-output.txt","7680 x 4320, Tyneham JPEG decoded width "+decoded);
+                    Check(decoded>=1024 && decoded<=8064 && display.GetPixel(9,15).A==255,"8K photograph output");
+                    File.WriteAllText("build/photo-output.txt","7680 x 4320, Toa Payoh JPEG decoded width "+decoded);
                 }
                 var sourceSize=new Size(8064,6048);
                 Check(Photography.Tier(sourceSize,900,500,4096)==1024 && Photography.Tier(sourceSize,1920,1080,4096)==2048,"preview tiers");
@@ -399,8 +428,8 @@ static class Checks {
                     restored.LoadPreset("Hall A");Check(Close(restored.draft.Frame.Eye,3.048),"saved setup protected");
                 }
                 d.LoadPreset("Hall A");
-                d.mode.SelectedIndex=12;Check(!d.weather.Enabled,"dry indoor");
-                d.mode.SelectedIndex=13;d.Present();var applied=d.live;
+                d.mode.SelectedIndex=8;Check(!d.weather.Enabled,"dry indoor");
+                d.mode.SelectedIndex=14;d.Present();var applied=d.live;
                 var input=Path.ChangeExtension(temp,"png");
                 using(var image=new Bitmap(40,70)){
                     image.SetPixel(5,5,Color.Orange);

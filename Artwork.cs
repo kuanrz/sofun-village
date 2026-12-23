@@ -52,20 +52,21 @@ public partial class Desk {
     }
     static readonly Bitmap[] sheet=new Bitmap[5];
     static readonly Rectangle[] crops={
-        new Rectangle(56,3,35,78),new Rectangle(54,136,38,48),
-        new Rectangle(53,188,41,51),new Rectangle(57,246,33,42),new Rectangle(45,83,57,49)
+        new Rectangle(190,19,250,590),new Rectangle(721,54,432,524),
+        new Rectangle(95,682,431,522),new Rectangle(705,675,446,534)
     };
     static Bitmap SheetFigure(int i){
         if(sheet[i]!=null)return sheet[i];
-        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("figures.png"))
-        using(var source=new Bitmap(stream)){
-            var pic=source.Clone(crops[i],System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            for(int y=0;y<pic.Height;y++)for(int x=0;x<pic.Width;x++){
-                var c=pic.GetPixel(x,y);
-                if(c.R>232 && c.G>232 && c.B>232)pic.SetPixel(x,y,Color.Transparent);
-            }
-            return sheet[i]=pic;
+        if(i==4){
+            var single=SheetFigure(0);
+            var triple=new Bitmap(single.Width*3,single.Height);
+            using(var g=Graphics.FromImage(triple))
+                for(int j=0;j<3;j++)g.DrawImageUnscaled(single,j*single.Width,0);
+            return sheet[i]=triple;
         }
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("redraw.png"))
+        using(var source=new Bitmap(stream))
+            return sheet[i]=source.Clone(crops[i],System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
     }
     Bitmap ArtworkFor(int n){
         if(n>=6)return SheetFigure(n-6);

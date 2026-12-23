@@ -13,14 +13,6 @@ https://commons.wikimedia.org/wiki/File:Toa_Payoh_14-05-2024(34).jpg
 1 bishan park panorama 2012 by chensiyuan, 10192 x 4352
 https://commons.wikimedia.org/wiki/File:1_bishan_park_panorama_2012.jpg
 
-Target railway tyneham (11505) by Chase me ladies, I'm the Cavalry, 8160 x 4590
-https://commons.wikimedia.org/wiki/File:Target_railway_tyneham_(11505).jpg
-
-CC BY-SA 3.0   https://creativecommons.org/licenses/by-sa/3.0/
-
-Marktoberdorf 25m Raumschiessanlage by BreTho, 4815 x 2793
-https://commons.wikimedia.org/wiki/File:Marktoberdorf_25m_Raumschiessanlage.jpg
-
 UK chart details, rotated and scaled
 Contains public sector information licensed under the Open Government Licence v3.0.
 Crown copyright, Ministry of Defence. JSP 403 Vol 2, Chapter 29, page 13, Figure 29-3, February 2012.
@@ -32,22 +24,14 @@ The supplied Figure 11 screenshot is a separate private reference. The UK chart 
 Other views
 Park in Bukit Panjang by Teojincheng (CC0)
 https://commons.wikimedia.org/wiki/File:Park_in_Bukit_Panjang,_Singapore.jpg
-Lythwood Field, Rainforest Trail and Overcast Industrial Courtyard from Poly Haven (CC0)
-https://polyhaven.com/a/lythwood_field
-https://polyhaven.com/a/rainforest_trail
-https://polyhaven.com/a/overcast_industrial_courtyard
-SPECTRE 0.3 artwork
-The indoor hall and urban blocks are original offline Blender renders. The outdoor setting is a generated 1672 x 941 illustration based on the earlier Blender view. Lane labels and supports are drawn by the app. The views are visual approximations. No video frames are bundled.
+
+SPECTRE scene artwork
+Indoor hall, Urban blocks and Outdoor range are generated 1672 x 941 illustrations. Indoor hall uses the listed indoor references. Urban blocks depicts a fictional Singapore courtyard. Outdoor range draws on the earlier Blender view. Lane labels and supports are drawn by the app. The views are visual approximations. No video frames are bundled.
 Outdoor reference, Every Singaporean Son III Ep 3, especially 13:27
 https://www.youtube.com/watch?v=npfi0QVHBlw&t=807s
 Indoor visual references
 https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live
 https://www.channelnewsasia.com/singapore/saf-new-indoor-live-firing-multi-mission-range-complex-sungei-bedok-mrt-5957226
-Poly Haven CC0 materials
-https://polyhaven.com/a/grass_ground
-https://polyhaven.com/a/concrete_wall_004
-https://polyhaven.com/a/grey_plaster
-https://polyhaven.com/a/asphalt_02
 
-The private build embeds a user-provided 280 x 293 figure sheet, converted from AVIF. The app uses crops with light margins masked. No licence for public redistribution is asserted. The separate phone screenshot is excluded.
+The app embeds AI redraws based on the supplied reference sheet. Triple 11 repeats the single design. The original sheet and private phone screenshot are excluded. The redraws are illustrative.
 Editable reference sizes in millimetres (width x height) use UK chart defaults for 11 (455 x 1145), 12 (455 x 560), 12c (325 x 405) and 14 (255 x 285). Triple 11 uses an approximate 655 x 560 bounding box. These are not verified SAF specifications. Figure 15 was absent from the sheet.

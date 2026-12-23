@@ -22,6 +22,13 @@ public partial class Room {
         }
         return values;
     }
+    internal bool SceneLanes {get{return AdaptiveScene.Supports(Pattern) && Fixture!=0 && Fixture!=3;}}
+    internal bool AutoRow {get{return Pattern==9 && SceneLanes;}}
+    // Keep distant lanes inside the corridor or courtyard while respecting physical overrides.
+    double Nearness {get{return Math.Min(1,Math.Pow(25/Range,.76));}}
+    internal int DepthRow {get{return Range<150?1:Range<250?2:3;}}
+    internal float LaneSpan {get{return !AutoRow?(float)(.22+.72*Nearness):DepthRow==1?.91f:DepthRow==2?.415f:.268f;}}
+    internal double GroundLine {get{return !AutoRow?(Pattern==8?.43+.21*Nearness:.52+.14*Nearness):DepthRow==1?.575+Math.Max(0,1-Range/100)*.075:DepthRow==2?.51:.48;}}
     public Room Arrange(string[] input){
         int n,spacing,anchor;
         if(input.Length!=7 || !int.TryParse(input[0],out n) || n<1 || n>100)
@@ -31,7 +38,7 @@ public partial class Room {
             throw new FormatException("Invalid placement mode.");
         var centres=new double[n];var tops=new double[n];
         if(n>1){
-            var gaps=spacing==0?Enumerable.Repeat(Width/n,n-1).ToArray():Series(input[2],n-1,"Spacing",spacing==1);
+            var gaps=spacing==0?Enumerable.Repeat(SceneLanes?Math.Max(WallW,Width*LaneSpan/n):Width/n,n-1).ToArray():Series(input[2],n-1,"Spacing",spacing==1);
             var shoulders=spacing==2?Series(input[3],n,"Shoulder widths",true):new double[n];
             for(int i=1;i<n;i++){
                 double step=gaps[i-1]+(shoulders[i-1]+shoulders[i])/2;
@@ -47,7 +54,7 @@ public partial class Room {
             throw new FormatException(String.Format("Row needs at least {0:0.###} m of screen width. Available: {1:g} m.",Math.Ceiling((span+WallW)*1000)/1000,Width));
         for(int i=0;i<n;i++){
             centres[i]+=shift;
-            tops[i]=anchor==0?(Height-WallH)/2:anchor==1?Height-(heights[i]-floor)-WallH:heights[i];
+            tops[i]=anchor==0?(SceneLanes?Math.Max(0,Height*GroundLine-WallH):(Height-WallH)/2):anchor==1?Height-(heights[i]-floor)-WallH:heights[i];
             if(centres[i]<WallW/2-1e-9 || centres[i]+WallW/2>Width+1e-9)
                 throw new FormatException("Row would clip. Reduce the horizontal offset on the screen panel.");
             if(tops[i]<-1e-9 || tops[i]+WallH>Height+1e-9)
@@ -78,11 +85,11 @@ public partial class Desk {
             counts[i]=UI.Action(p,preset,96+i*41,29,39,36,delegate{countBox.Text=preset;spacingMode.SelectedIndex=0;});
         }
         UI.Text(p,"Spacing",20,74,200,22,14,true);
-        spacingMode=UI.Pick(p,"Spacing",new[]{"Even across screen","Centre to centre","Shoulder to shoulder"},20,98,320);
+        spacingMode=UI.Pick(p,"Spacing",new[]{"Auto · even lanes","Centre to centre","Shoulder to shoulder"},20,98,320);
         gapsBox=UI.Input(p,"Gap (m)","1",20,142,155,update);
         widthsBox=UI.Input(p,"Shoulder width (m)","0.45",185,142,155,update);
         layoutHint=UI.Text(p,"",20,140,320,57);
-        anchorMode=UI.Pick(p,"Vertical position",new[]{"Vertically centred","Bottom above floor","Top below screen edge"},20,218,320);
+        anchorMode=UI.Pick(p,"Vertical position",new[]{"Auto height","Bottom above floor","Top below screen edge"},20,218,320);
         heightBox=UI.Input(p,"Height or inset (m)","0",20,263,155,update);
         floorBox=UI.Input(p,"Screen bottom (m)","0",185,263,155,update);
         Entry(p,8,"Row offset (%)","0",20,333,134);
@@ -99,7 +106,7 @@ public partial class Desk {
         UI.Group(heightBox).Visible=anchorMode.SelectedIndex!=0;
         UI.Group(floorBox).Visible=anchorMode.SelectedIndex==1;
         layoutHint.Visible=!fixedGap;
-        layoutHint.Text=many?"Each figure sits in the centre of its own equal-width lane.":"Choose two or more figures to set the distance between them.";
+        layoutHint.Text=AdaptiveScene.Supports(mode.SelectedIndex) && fixture.SelectedIndex!=0 && fixture.SelectedIndex!=3?"Auto follows distance. Choose a gap or height to override.":many?"Each figure sits in the centre of its own equal-width lane.":"Choose two or more figures to set the distance between them.";
         int y=(anchorMode.SelectedIndex==0?267:333)+pages[1].AutoScrollPosition.Y;
         UI.Group(values[8]).Top=help.Top=y;readout.Top=y+68;
         help.Text=fixedGap || anchorMode.SelectedIndex!=0?"Enter one value or a list separated by spaces, left to right.":"Negative shifts left. Positive shifts right.";

@@ -28,10 +28,10 @@ public class Choice : Button {
     protected override void OnClick(EventArgs args){
         var popup=new ContextMenuStrip{Font=Font,ShowCheckMargin=true,ShowImageMargin=false};
         var order=Enumerable.Range(0,Items.Count);
-        if(Items.Count==Room.Names.Length)order=new[]{9,10,8,14,15,16,7,11,12,13,4,5,6,0,1,2,3};
+        if(Items.Count==Room.Names.Length)order=new[]{9,10,8,14,15,16,7,11,0,1,2,3};
         if(Items.Count==Room.Fixtures.Length)order=new[]{6,7,8,9,10,1,2,4,5,3,0};
         foreach(int i in order){
-            if((Items.Count==Room.Names.Length && (i==14 || i==12 || i==0)) ||
+            if((Items.Count==Room.Names.Length && (i==14 || i==11 || i==0)) ||
                (Items.Count==Room.Fixtures.Length && (i==1 || i==5)))popup.Items.Add(new ToolStripSeparator());
             if(i==HiddenIndex)continue;
             int id=i;
@@ -43,6 +43,11 @@ public class Choice : Button {
         popup.Show(this,0,Height);
     }
     protected override void OnPaint(PaintEventArgs e){
+        if(!Enabled){
+            e.Graphics.Clear(UI.Field);
+            TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(8,0,Width-16,Height),UI.Sub,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
+            return;
+        }
         base.OnPaint(e);
         int x=Width-15,y=Height/2;
         using(var brush=new SolidBrush(ForeColor))
@@ -119,7 +124,7 @@ public partial class Desk : Form {
         if(loading)return null;
         notice.Text=activeName;
         UpdateLayoutControls();
-        values[9].Enabled=mode.SelectedIndex>=4 && mode.SelectedIndex<=6;
+        values[9].Enabled=false;
         try{
             if(fixture.SelectedIndex==5 && userPicture==null)throw new FormatException("Use Load picture to choose a PNG or JPEG.");
             if(fixture.SelectedIndex==5 && (values[6].Text.Trim()=="" || values[7].Text.Trim()==""))throw new FormatException("Enter the real width and height of your picture.");
@@ -132,7 +137,7 @@ public partial class Desk : Form {
             r.Weather=weather.SelectedIndex;r.Intensity=intensity.Value;
             r.Artwork=ArtworkFor(r.Fixture);
             if(r.Fixture==5){customWidth=measure.Get(values[6]);customHeight=measure.Get(values[7]);}
-            r.Visible=showObject.Checked;
+            r.Visible=showObject.Checked && !Room.PhotoOnly(r.Pattern);
             var targets=routes[route.SelectedIndex];
             if(r.Pattern!=0 && r.Pattern!=3 && (r.Fixture==4 || r.Fixture==5) && r.Artwork==null)
                 throw new FormatException("Choose Load picture or select an available figure.");
@@ -141,6 +146,7 @@ public partial class Desk : Form {
             info.ForeColor=UI.Sub;
             info.Text=r.Pattern==0?"Measure the highlighted square in fullscreen to verify scale.":
                 r.Pattern==3?"Check the left and right edges of each output.":
+                Room.PhotoOnly(r.Pattern)?"Scenery only    /    Select a range below to show figures.":
                 !r.Visible?"Figures hidden. Enable them in Figures.":
                 String.Format("{0}   ·   {1:g} m   ·   {2} × {3} each\n{4:0.#} × {5:0.#} px {6}   ·   {7}",r.Count==1?"1 figure":r.Count+" figures",r.Range,measure.Inches?measure.Length(r.WallW):(r.WallW*1000).ToString("0.##"),measure.Small(r.WallH),box.Width,box.Height,targets.Length==0?"fullscreen":"on output",Math.Min(box.Width,box.Height)<2?"Too small to resolve":r.Fixture==4 && (box.Width>89 || box.Height>230)?"Photo enlarged":r.Pattern>=8 && r.Pattern!=11?Photography.Description(r.Pattern,size.Width*Math.Max(1,targets.Length),size.Height):r.Local!=null?r.Local.Width+" × "+r.Local.Height+" source":"Check scale with a ruler");
             draft.Frame=r;draft.Invalidate();State();Remember();return r;
