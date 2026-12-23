@@ -13,7 +13,7 @@ public partial class Room {
     public Bitmap Local,Artwork;
     public int Weather, Framing;
     public int Pattern, Fixture, Light;
-    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "", "", "", "Bukit Panjang", "Indoor hall", "Outdoor range", "Urban blocks", "Local photo", "", "", "Toa Payoh", "Bukit Timah", "Bishan Park" };
+    public static readonly string[] Names = { "Wall grid", "Size check", "Perspective", "Identify", "", "", "", "Bukit Panjang", "Indoor hall", "Outdoor range", "Urban blocks", "Local photo", "", "", "Toa Payoh", "Bukit Timah", "Bishan Park", "Bay Atrium" };
     public static readonly string[] Fixtures = { "1 m test square", "Fig 11 · UK chart", "Fig 12 · UK chart", "Custom rectangle", "Fig 11 · supplied", "Custom picture", "Fig 11 · redraw", "Fig 12 · redraw", "Fig 12c · redraw", "Fig 14 · redraw", "Fig 11 · triple" };
     public static double[] Diagonal(double diagonal,double aspectW,double aspectH,bool inches) {
         if(!(diagonal>0 && aspectW>0 && aspectH>0) || double.IsInfinity(diagonal+aspectW+aspectH)) throw new FormatException("Enter a positive diagonal and aspect ratio.");

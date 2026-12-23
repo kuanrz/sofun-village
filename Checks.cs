@@ -84,6 +84,11 @@ static class Checks {
             Check(Close(size[0],2.2138)&&Close(size[1],1.24526),"inches");
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
+            foreach(var name in new[]{"indoor","urban","outdoor","atrium"}){
+                using(var stream=typeof(Room).Assembly.GetManifestResourceStream(name+"-uhd.jpg"))
+                using(var image=Image.FromStream(stream))
+                    Check(image.Size==new Size(5376,3024),"native source "+name);
+            }
             using(var easy=new Desk(true,temp+".guided")){
                 easy.ConfirmGrid();Check(easy.RoomChecked,"grid saved");
                 string path=temp+".guided.spectre";
@@ -101,7 +106,7 @@ static class Checks {
                 easy.ConfirmGrid();easy.Save();
                 easy.StartQuick();easy.ResetRoutes();
                 Check(easy.Simple && easy.live==null && !easy.RoomChecked,"HDMI reset");
-                foreach(int pattern in new[]{8,10})foreach(int distance in new[]{25,100,200,300})foreach(int figures in new[]{1,3,8}){
+                foreach(int pattern in new[]{8,10,17})foreach(int distance in new[]{25,100,200,300})foreach(int figures in new[]{1,3,8}){
                     easy.mode.SelectedIndex=pattern;easy.values[3].Text=distance.ToString();easy.countBox.Text=figures.ToString();
                     var room=easy.draft.Frame;
                     Check(room!=null && room.Count==figures && Enumerable.Range(0,figures).All(i=>{
@@ -171,11 +176,11 @@ static class Checks {
                 Check(Desk.FullBounds(primary,new[]{primary,external})==external,"extended display including negative origin");
                 d.Present();
                 var initial=d.live;
-                int[] scenes={9,10,8,14,15,16};
+                int[] scenes={9,10,8,17,14,15,16};
                 for(int i=0;i<Desk.Scenes.Length;i++){
                     d.ApplyScene(i);
                     var scene=d.draft.Frame;
-                    Check(scene.Visible==(i<3) && scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
+                    Check(scene.Visible==(i<4) && scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
                           scene.Range==initial.Range && scene.ObjectH==initial.ObjectH && d.live==initial,"private local scene "+i);
                 }
                 Check(d.draft.Frame.Light==2,"night preset");
@@ -331,7 +336,7 @@ static class Checks {
                 d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==d.AutoDisplay(),"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);
-                foreach(int view in new[]{0,1,2,3,7,8,9,10,14,15,16}){
+                foreach(int view in new[]{0,1,2,3,7,8,9,10,17,14,15,16}){
                     d.mode.SelectedIndex=view;d.Present();
                     Check(d.live.Pattern==view,"view "+view);
                     if(Room.PhotoOnly(view))Check(!d.live.Visible && !d.showObject.Enabled,"photo only "+view);

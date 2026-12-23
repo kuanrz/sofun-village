@@ -2,10 +2,10 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | Where-Object { $_.Name -notin @("indoor.png","outdoor.png","urban.png","figures.png","indoor.jpg","urban.jpg") } | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
+$assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | Where-Object { $_.Name -notin @("indoor.png","outdoor.png","urban.png","figures.png","indoor.jpg","urban.jpg","outdoor.jpg","indoor-hd.png","urban-hd.png") } | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
 New-Item -ItemType Directory -Force build | Out-Null
 Add-Type -AssemblyName System.Drawing
-foreach($item in Get-ChildItem -Path assets/outdoor.jpg,assets/urban-hd.png,assets/indoor-hd.png){
+foreach($item in Get-ChildItem -Path assets/*-uhd.jpg){
     $img=[Drawing.Image]::FromFile($item.FullName)
     try {
         $thumb=[Drawing.Bitmap]::new(480,[int](480*$img.Height/$img.Width))
@@ -14,10 +14,10 @@ foreach($item in Get-ChildItem -Path assets/outdoor.jpg,assets/urban-hd.png,asse
             $graphics.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
             $graphics.DrawImage($img,0,0,$thumb.Width,$thumb.Height)
         } finally {$graphics.Dispose()}
-        $file="$PSScriptRoot/build/$($item.BaseName.Replace('-hd','')).thumb"
+        $file="$PSScriptRoot/build/$($item.BaseName.Replace('-uhd','')).thumb"
         $thumb.Save($file,[Drawing.Imaging.ImageFormat]::Jpeg)
         $thumb.Dispose()
-        $assets+="/resource:$file,$($item.BaseName.Replace('-hd','')).thumb"
+        $assets+="/resource:$file,$($item.BaseName.Replace('-uhd','')).thumb"
     } finally {$img.Dispose()}
 }
 $wpf="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/WPF"

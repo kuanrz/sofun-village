@@ -81,14 +81,14 @@ public partial class Desk {
             form.ActiveControl=input;input.SelectAll();form.ShowDialog(this);
         }
     }
-    internal static readonly string[] Scenes={"Outdoor range","Urban blocks","Indoor hall","Toa Payoh","Bukit Timah","Bishan Park at night"};
-    static readonly int[] SceneViews={9,10,8,14,15,16};
+    internal static readonly string[] Scenes={"Outdoor range","Urban blocks","Indoor hall","Bay Atrium","Toa Payoh","Bukit Timah","Bishan Park at night"};
+    static readonly int[] SceneViews={9,10,8,17,14,15,16};
     internal void ApplyScene(int index){
         // Scenes change the backdrop only. Retain room, figure scale, range and layout.
         loading=true;
         try{
             mode.SelectedIndex=SceneViews[index];
-            light.SelectedIndex=index==5?2:index==4?1:0;
+            light.SelectedIndex=mode.SelectedIndex==16?2:mode.SelectedIndex==15?1:0;
             weather.SelectedIndex=0;
             activeName="";
         }finally{loading=false;}

@@ -8,13 +8,14 @@ using System.Windows.Media.Imaging;
 
 // Windows Imaging Component decodes JPEGs at reduced resolution before allocating the display bitmap.
 static class Photography {
-    static readonly string[] names={"toa_payoh","bukit_timah","bishan","indoor","outdoor","urban"};
-    static readonly Size[] sizes={new Size(8064,6048),new Size(8064,6048),new Size(10192,4352),new Size(1672,941),new Size(1672,941),new Size(1672,941)};
+    static readonly string[] names={"toa_payoh","bukit_timah","bishan","indoor","outdoor","urban","atrium"};
+    static readonly Size Uhd=new Size(5376,3024);
+    static readonly Size[] sizes={new Size(8064,6048),new Size(8064,6048),new Size(10192,4352),Uhd,Uhd,Uhd,Uhd};
     static Bitmap cached;
     static bool enhanced;
-    static readonly string[] overrides=new string[6];
+    static readonly string[] overrides=new string[names.Length];
     static Photography(){
-        for(int i=3;i<6;i++){
+        for(int i=3;i<names.Length;i++){
             string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"local-packs",names[i]+".png");
             if(!File.Exists(file))file=Path.ChangeExtension(file,".jpg");
             if(!File.Exists(file))continue;
@@ -30,12 +31,12 @@ static class Photography {
         }
     }
     static string Resource(int index){
-        return names[index]+(index==3 || index==5?"-hd.png":".jpg");
+        return names[index]+(index>=3?"-uhd.jpg":".jpg");
     }
     static Bitmap Load(int index,int width){
         if(overrides[index]!=null){
             try{using(var stream=File.OpenRead(overrides[index]))return DecodeStream(stream,width);}
-            catch(Exception){overrides[index]=null;sizes[index]=new Size(1672,941);width=Math.Min(width,1672);}
+            catch(Exception){overrides[index]=null;sizes[index]=Uhd;width=Math.Min(width,Uhd.Width);}
         }
         return Decode(Resource(index),width);
     }
@@ -92,7 +93,7 @@ static class Photography {
             finally{bmp.UnlockBits(bits);}
             return bmp;
     }
-    static int Index(int pattern){return pattern>=14?pattern-14:pattern-5;}
+    static int Index(int pattern){return pattern==17?6:pattern>=14?pattern-14:pattern-5;}
     public static string Description(int pattern,int w,int h){
         var s=sizes[Index(pattern)];int tier=Tier(s,w,h,FreeMB());
         return s.Width+" px source"+(tier<Math.Max(w,h*(double)s.Width/s.Height)?" · upscaled":"");
@@ -101,7 +102,6 @@ static class Photography {
         int n=Index(r.Pattern);
         float zoom=AdaptiveScene.Supports(r.Pattern)?AdaptiveScene.Zoom(r):1;
         int width=Tier(sizes[n],(int)Math.Ceiling(w*zoom),(int)Math.Ceiling(h*zoom),FreeMB());
-        if(AdaptiveScene.Supports(r.Pattern) && sizes[n].Width==1672)width=1672;
         if(scene!=n || cached==null || cached.Width<width || (cached.Width>width && FreeMB()<512)){
             if(cached!=null){cached.Dispose();cached=null;}
             try{cached=Load(n,width);}
@@ -118,7 +118,7 @@ static class Photography {
 
 // Background framing never changes the calibrated screen coordinates in Room.Bounds.
 static class AdaptiveScene {
-    internal static bool Supports(int pattern){return pattern>=8 && pattern<=10;}
+    internal static bool Supports(int pattern){return (pattern>=8 && pattern<=10) || pattern==17;}
     internal static float Zoom(Room r){
         if(r.Framing==1)return 1;
         if(r.Framing==2)return 1.38f;
@@ -140,14 +140,14 @@ static class AdaptiveScene {
         float scale=Math.Max(w/(float)photo.Width,h/(float)photo.Height)*Zoom(r);
         // Source floor lines measured from the indoor, outdoor and urban plates.
         float floorLine=.48f;
-        if(r.Pattern==10 || r.Pattern==8){
+        if(r.Pattern!=9){
             // Scene-space clearance for the outermost support at the road kerb or hall wall.
             float edge=0;
             for(int i=0;i<r.Count;i++){
                 var box=r.Bounds(1,1,i);
                 edge=Math.Max(edge,Math.Abs(box.Left+box.Width/2-.5f)+box.Width*.93f);
             }
-            floorLine=r.Pattern==8?.523f+.28f*Math.Max(0,edge-.105f):.57f+.60f*Math.Max(0,edge-.019f);
+            floorLine=r.Pattern==17?.61f+.18f*Math.Max(0,edge-.07f):r.Pattern==8?.523f+.28f*Math.Max(0,edge-.105f):.57f+.60f*Math.Max(0,edge-.019f);
             horizon=Math.Min(floorLine*h,Math.Max(.10f*h,floor-.006f*h));
         }
         float sh=Math.Max(photo.Height*scale,Math.Max(horizon/floorLine,(h-horizon)/(1-floorLine)));

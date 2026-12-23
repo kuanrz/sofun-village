@@ -1,0 +1,263 @@
+import bpy as b, sys, math, random
+from mathutils import Vector
+from pathlib import Path
+root=Path(__file__).resolve().parent
+args=sys.argv[sys.argv.index('--')+1:]
+res=int(args[0])
+def mat(col,rough=.6,tex=None,scale=3,emit=0):
+ m=b.data.materials.new("surface");m.use_nodes=True
+ n=m.node_tree.nodes;link=m.node_tree.links.new;p=n.get("Principled BSDF")
+ p.inputs["Base Color"].default_value=(*col,1);p.inputs["Roughness"].default_value=rough
+ if emit:
+  p.inputs["Emission Color"].default_value=(*col,1);p.inputs["Emission Strength"].default_value=emit
+ if tex:
+  coord=n.new('ShaderNodeTexCoord'); mp=n.new('ShaderNodeVectorMath');mp.operation='SCALE';mp.inputs[3].default_value=1/scale
+  link(coord.outputs['Object'],mp.inputs[0])
+  for kind in ['Diffuse','nor_gl']:
+   t=n.new('ShaderNodeTexImage');t.image=b.data.images.load(str(root/'build'/'textures'/(tex+'-'+kind+'.jpg')),check_existing=True)
+   t.projection='BOX';link(mp.outputs[0],t.inputs[0])
+   if kind=='Diffuse':
+    mix=n.new('ShaderNodeMixRGB');mix.blend_type='MULTIPLY';mix.inputs[0].default_value=1;mix.inputs[2].default_value=(*col,1)
+    link(t.outputs[0],mix.inputs[1]);link(mix.outputs[0],p.inputs['Base Color'])
+   else:
+    t.image.colorspace_settings.name='Non-Color';nm=n.new('ShaderNodeNormalMap');nm.inputs[0].default_value=.36;link(t.outputs[0],nm.inputs[1]);link(nm.outputs[0],p.inputs['Normal'])
+ return m
+def box(x,y,z,w,d,h,m,bevel=0):
+ mesh=b.data.meshes.new('block')
+ mesh.from_pydata([(i*w/2,j*d/2,k*h/2) for i in (-1,1) for j in (-1,1) for k in (-1,1)],[],[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)])
+ ob=b.data.objects.new('block',mesh);s.collection.objects.link(ob);ob.location=(x,y,z);mesh.materials.append(m)
+ if bevel:
+  mod=ob.modifiers.new('edge','BEVEL');mod.width=bevel;mod.segments=2
+ return ob
+def aim(ob,v):ob.rotation_euler=(Vector(v)-ob.location).to_track_quat('-Z','Y').to_euler()
+def light(pos,target,power,size,kind='AREA'):
+ b.ops.object.light_add(type=kind,location=pos);o=b.context.object;o.data.energy=power;o.data.color=(1,.92,.79);aim(o,target)
+ if kind=='AREA':o.data.size=size
+ else:o.data.angle=size
+def number(x,y,z,label,sz,m):
+ b.ops.object.text_add(location=(x,y,z),rotation=(math.pi/2,0,0));t=b.context.object.data;t.body=label;t.size=sz;t.align_x='CENTER';t.align_y='CENTER';t.materials.append(m)
+def camera(pos,target,lens):
+ b.ops.object.camera_add(location=pos);s.camera=b.context.object;s.camera.data.lens=lens;aim(s.camera,target)
+for scene in args[1:]:
+ b.ops.wm.read_factory_settings(use_empty=True);s=b.context.scene;random.seed(4)
+ s.render.engine='CYCLES';s.cycles.samples=5 if res<1000 else 24;s.cycles.use_denoising=True;s.cycles.max_bounces=6
+ pref=b.context.preferences.addons['cycles'].preferences;pref.compute_device_type='OPTIX';pref.get_devices()
+ for dev in pref.devices:dev.use=dev.type=='OPTIX'
+ s.cycles.device='GPU'
+ s.render.resolution_x=res;s.render.resolution_y=res*9//16;s.render.resolution_percentage=100
+ s.world=b.data.worlds.new('sky');s.world.color=(.52,.69,.94) if scene!='indoor' else (.008,.009,.01)
+ s.view_settings.view_transform='AgX';s.view_settings.look='AgX - Medium High Contrast'
+ black=mat((.013,.016,.018));metal=mat((.14,.17,.19),.3);yellow=mat((.94,.6,.06));ivory=mat((.85,.84,.76))
+ white=mat((3.6,3.4,3.25),.8,'grey_plaster',4)
+ grey=mat((1.3,1.32,1.4),.55,'concrete_wall_004',4)
+ green=mat((.015,.105,.067),.26)
+
+ def view(height,lens,horizon):
+  camera((0,0,height),(0,50,height),lens)
+  s.camera.data.shift_y=(horizon-.5)*9/16
+ def grain(m,size,strength):
+  n=m.node_tree.nodes;link=m.node_tree.links.new;p=n.get("Principled BSDF")
+  c=n.new('ShaderNodeTexCoord');t=n.new('ShaderNodeTexNoise');t.inputs['Scale'].default_value=size
+  link(c.outputs['Object'],t.inputs[0])
+  bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=strength;bump.inputs['Distance'].default_value=.015
+  link(t.outputs[0],bump.inputs['Height']);link(bump.outputs[0],p.inputs['Normal'])
+ def backdrop(y,width,z):
+  b.ops.mesh.primitive_plane_add(size=2,location=(0,y,z),rotation=(math.pi/2,0,0))
+  o=b.context.object;o.scale=(width/2,width/6,1)
+  m=mat((0,0,0),emit=1.3);t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=b.data.images.load(str(root/'art/trees.png'))
+  m.node_tree.links.new(t.outputs[0],m.node_tree.nodes.get("Principled BSDF").inputs['Emission Color']);o.data.materials.append(m)
+ if scene=='indoor':
+  view(1.45,24,.493)
+  floor=mat((.65,.66,.69),.21,'concrete_wall_004',7);grain(floor,42,.32)
+  box(0,31,-.1,19,74,.2,floor)
+  box(0,4.14,.001,18,.19,.002,green)
+  box(0,31,5.5,19,74,.3,black)
+  seam=mat((.06,.059,.055))
+  for x in range(-8,9,3):box(x+.5,30,.0006,.008,68,.001,seam)
+  for y in range(5,59,5):box(0,y,.0006,18,.007,.001,seam)
+  wall=mat((2.7,2.67,2.5),.78,'grey_plaster',3)
+  foam=mat((.063,.067,.073),.95,'concrete_wall_004',3);grain(foam,160,.6)
+  steel=mat((.13,.14,.14),.32)
+  for side in [-1,1]:
+   box(side*9.16,29,2.7,.3,70,5.5,wall)
+   box(side*9,29,.07,.025,70,.14,steel)
+   for y in range(2,60,3):
+    box(side*9.004,y,2.6,.02,.012,5.2,seam)
+    for z in [.35,3.5]:box(side*8.99,y+.08,z,.014,.023,.023,metal)
+   for y in range(3,59,4):
+    light((side*8.32,y,4.16),(side*9.1,y,1.38),255,.7)
+    box(side*8.33,y,4.24,.42,.86,.08,mat((1,.94,.83),emit=8))
+   for y in [13,29,45]:
+    box(side*8.97,y,1.2,.1,1.48,2.4,black)
+    box(side*8.91,y,1.16,.05,1.34,2.32,steel)
+    box(side*8.85,y+.4,1,.09,.26,.04,ivory)
+    box(side*8.88,y,2.59,.09,.58,.19,green)
+    for z in [.26,1.96]:box(side*8.865,y-.64,z,.045,.05,.17,metal)
+  for y in range(3,60,2):
+   box(0,y,4.78,18,.24,1.07,foam,.012).rotation_euler.x=.17
+   box(0,y+.086,4.251,18,.253,.042,steel,.006)
+   for x in [-8,-4,0,4,8]:box(x,y-.14,4.78,.025,.02,1,black).rotation_euler.x=.17
+  for y in range(2,59,5):light((0,y,4.12),(0,y,0),300,4.6)
+  box(0,59,2.4,18,.3,5,metal)
+  for z in [.3,3.2,3.7]:box(0,58,z,18,1,.34,black)
+  for i in range(36):box((i-17.5)*.5,58.68,1.6,.493,.1,2.42,foam)
+  s.view_settings.exposure=-.3
+ else:
+  s.world.use_nodes=True;s.world.node_tree.nodes.get('Background').inputs[0].default_value=(.55,.67,.85,1)
+  b.ops.object.light_add(type='SUN',rotation=(.49,-.5,.06));sun=b.context.object.data;sun.energy=2.3;sun.angle=.06
+  s.view_settings.exposure=.13
+  grass=mat((.97,1.86,.78),.85,'grass_ground',7)
+  if scene=='outdoor':
+   view(.96,33,.445)
+   box(0,41,-.15,65,100,.3,grass)
+   backdrop(100,116,15)
+   bank=mat((.76,1.56,.51),.87,'leafy_grass',6)
+   for side in [-1,1]:
+    box(side*17.4,43,1.52,12,99,2,bank).rotation_euler.y=-side*.54
+   box(0,85,1.22,30,6,3,bank).rotation_euler.x=.55
+   # Tufts use a shared mesh with individually oriented, tapered blades.
+   blades=[mat((v*.47,v,v*.14),.9) for v in [.085,.155,.205,.27,.32]]
+   verts=[];faces=[];ids=[]
+   for i in range(90000 if res>1000 else 23000):
+    y=2.2+35*random.random()**2;x=random.uniform(-1,1)*min(12,y*.57)
+    z=0
+    if i%6==0:
+     x=random.choice([-1,1])*random.uniform(12,21);y=random.uniform(18,61)
+     z=1.52+(abs(x)-17.4)*math.tan(.54)+1/math.cos(.54)
+    for j in range(5):
+     a=random.uniform(0,6.283);u,v=math.cos(a),math.sin(a)
+     p=x+u*.018;q=y+v*.018;k=len(verts)
+     verts.extend([(p-.004*v,q+.004*u,z-.003),(p+.004*v,q-.004*u,z-.003),(p+u*.028,q+v*.028,z+random.uniform(.012,.043))])
+     faces.append((k,k+1,k+2));ids.append(random.randrange(5))
+   mesh=b.data.meshes.new('grass');mesh.from_pydata(verts,[],faces)
+   for m in blades:mesh.materials.append(m)
+   mesh.polygons.foreach_set('material_index',ids)
+   s.collection.objects.link(b.data.objects.new('grass',mesh))
+   del verts,faces,ids
+   board=[mat((c*1.55,c*1.48,c*1.35),.87,'concrete_wall_004',4) for c in [.16,.21,.19,.135,.18]]
+   for y,level,half in [(18,.218,10.2),(42,.369,10.2),(66,.412,10.2)]:
+    mid=.96+(.445-level)*y*20.25/33
+    for j in range(6):
+     z=mid+(j-2.5)*.179
+     box(0,y,z,half*2+.32,.34,.175,random.choice(board),.004)
+     for x in range(-10,11,2):box(x,y-.18,z,.026,.018,.026,metal)
+    for x in [-half,half]:
+     box(x,y,mid/2,.28,.42,mid,board[1])
+     box(x,y,.14,.45,.56,.28,grey)
+    for j in range(89):box((j-44)*.23,y,mid-.625,.225,.28,.17,random.choice(board))
+  elif scene=='atrium':
+   view(1.64,19,.589)
+   sun.energy=3.4;sun.angle=.09
+   s.view_settings.exposure=-.24
+   stone=mat((1.86,1.63,1.31),.16,'grey_plaster',6);grain(stone,80,.04)
+   trim=mat((.19,.12,.068),.27)
+   cream=mat((.76,.67,.51),.44)
+   glass=mat((.037,.078,.095),.105)
+   glow=mat((1,.48,.16),emit=6)
+   sky=mat((.57,.83,1),emit=2.6)
+   box(0,38,-.12,38,88,.24,stone)
+   for x in range(-10,11,2):box(x,36,.0006,.013,84,.001,trim)
+   for y in range(2,76,2):box(0,y,.0006,22,.013,.001,trim)
+   for side in [-1,1]:
+    for x in [6.5,6.63,7.23]:box(side*x,36,.002,.085,84,.002,trim)
+    for z in [0,4.8,9.6]:
+     box(side*14,36,z+2.4,1,84,4.8,cream)
+     for y in range(0,76,6):
+      box(side*13.42,y,z+2.13,.28,5.58,4.16,glass)
+      box(side*13.21,y,z+2.14,.18,5.11,3.63,trim)
+      for k in range(9):box(side*13.08,y+k*.55-2.2,z+2.14,.15,.052,3.58,cream)
+      box(side*13,y,z+4.07,.22,5.05,.09,glow)
+      box(side*10.5,y+3,z+2.4,.96,.82,4.8,stone,.04)
+      box(side*10.5,y+3,z+.22,1,.86,.44,trim)
+      light((side*11.8,y,z+4.14),(side*13,y,z+1.8),220,2.2)
+     if z:
+      box(side*11.9,36,z-.38,7.5,84,.68,cream,.025)
+      box(side*8.13,36,z-.65,.12,84,.087,glow)
+      box(side*8.22,36,z+1,.09,84,.084,metal)
+      for i in range(4):box(side*8.22,36,z+.14+i*.214,.038,84,.026,metal)
+      for i in range(52):box(side*8.22,i*1.5,z+.48,.069,.066,1.04,metal)
+   for j in range(-12,13):
+    a=j*.055
+    x=17*math.sin(a);z=14+17*(math.cos(a)-.8)
+    box(x,35,z,.105,84,.24,ivory).rotation_euler.y=a
+    for y in range(0,79,3):box(x,y,z-.2,.951,.145,.26,ivory).rotation_euler.y=a
+   backdrop(79,76,11)
+   for i in range(-7,8):box(i*1.6,75.7,8,.107,.3,17,metal)
+   for z in range(1,18,2):box(0,75.66,z,28,.2,.094,metal)
+   for y in [31,60]:
+    box(0,y,4.45,18,3,.56,stone,.035)
+    for dy in [-1.43,1.43]:
+     box(0,y+dy,5.79,18,.06,.071,metal)
+     box(0,y+dy,4.26,18,.21,.06,glow)
+     for x in range(-8,9):box(x,y+dy,5.26,.045,.048,1.1,metal)
+  else:
+   view(1.57,26,.547);s.view_settings.exposure=.87;sun.angle=.12
+   backdrop(123,184,27)
+   box(0,55,-.1,44,125,.2,mat((2.15,2.06,1.96),.82,'asphalt_02',7))
+   def avenue_tree(x,y):
+    bark=mat((.34,.27,.19),.93,'concrete_wall_004',1.5)
+    leaves=[mat((v*.67,v*1.48,v*.25),.84) for v in [.05,.095,.134,.207,.28]]
+    verts=[];faces=[];ids=[]
+    def branch(a,b,r,end):
+     axis=(b-a).normalized();u=axis.orthogonal().normalized();v=axis.cross(u)
+     k=len(verts)
+     for pt,rad in [(a,r),(b,end)]:
+      for j in range(9):
+       ang=j*math.tau/9
+       verts.append(pt+(math.sin(ang)*u+math.cos(ang)*v)*rad*random.uniform(.91,1.12))
+     for j in range(9):
+      l=(j+1)%9;faces.append((k+j,k+j+9,k+l+9,k+l));ids.append(0)
+    def rand(a):return random.uniform(-a,a)
+    def grow(a,d,rad,level):
+     b=a+d;branch(a,b,rad,rad*.57)
+     if level:
+      for j in range(3):
+       grow(b,d*.61+Vector((rand(.78),rand(.83),rand(.48))),rad*.54,level-1)
+     else:
+      for j in range(72 if y<38 else 28):
+       p=b+Vector((rand(.88),rand(.81),rand(.48)))
+       u=Vector((rand(.17),rand(.18),rand(.077)));v=Vector((-u.y,u.x,rand(.075)))*.52
+       k=len(verts);verts.extend([p-u,p+v,p+u,p-v]);faces.append((k,k+1,k+2,k+3));ids.append(random.randint(1,5))
+    a=Vector((x,y,0));b=a+Vector((rand(.4),rand(.33),random.uniform(2.43,3.76)))
+    branch(a,b,.32,.21)
+    for j in range(5):
+     t=j*1.257+rand(.2)
+     grow(b,Vector((1.8*math.cos(t),1.9*math.sin(t),random.uniform(1,2.7))),.14,3)
+    mesh=bpydata.meshes.new('canopy');mesh.from_pydata(verts,[],faces)
+    for m in [bark]+leaves:mesh.materials.append(m)
+    mesh.polygons.foreach_set('material_index',ids)
+    s.collection.objects.link(bpydata.objects.new('tree',mesh))
+   bpydata=b.data
+   glass=[mat((v,v*1.37,v*1.54),.17) for v in [.027,.045,.086,.116]]
+   curb=mat((1.2,1.2,1.18),.73,'concrete_wall_004',1.5)
+   wall=mat((2.22,2.21,1.94),.78,'grey_plaster',5)
+   for side in [-1,1]:
+    box(side*6.53,52,.06,2.72,112,.12,grass)
+    box(side*8.9,52,.09,2.25,112,.18,curb)
+    for j in range(98):
+     box(side*5.14,j*1.1,.086,.19,1.088,.17,curb,.012)
+    for j in range(10):avenue_tree(side*6.26,6+j*10+random.uniform(-1,1))
+    for start in [1,37,73]:
+     box(side*13.6,start+15,1.57,1,30,3.14,wall)
+     box(side*11.9,start+15,.12,6,30,.24,grey)
+     for i in range(11):
+      y=start+i*3
+      box(side*9.44,y,1.64,.54,.54,3.28,wall,.02)
+      box(side*9.44,y,.46,.56,.56,.62,grey)
+      if i%4==0:box(side*8.94,y,6,.125,.125,12,metal)
+     for j in range(3):
+      z=3.2+3*j
+      box(side*11.8,start+15,z+1.5,4.68,30,3,wall)
+      box(side*11.7,start+15,z,5.38,30,.24,wall,.02)
+      for i in range(10):
+       y=start+1.5+3*i
+       box(side*9.42,y,z+1.54,.13,2.22,1.66,metal)
+       for k in [-1,0,1]:box(side*9.34,y+.698*k,z+1.54,.07,.656,1.53,random.choice(glass))
+       box(side*9.28,y,z+2.43,.63,2.42,.106,wall,.015)
+       box(side*9.32,y,z+.667,.32,2.31,.096,curb)
+       if random.random()<.39:
+        box(side*9.15,y,z+.42,.55,1,.58,ivory,.02)
+        for k in range(6):box(side*8.86,y,z+.26+k*.066,.035,.78,.03,metal)
+ s.render.image_settings.file_format='JPEG';s.render.image_settings.quality=98
+ s.render.filepath=str(root/'build'/(scene+'-'+str(res)+'.jpg'))
+ b.ops.render.render(write_still=True);print('RESULT',scene,res)

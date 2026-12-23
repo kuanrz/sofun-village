@@ -8,11 +8,13 @@ Quick Start opens privately. Calibrate, verify the external grid, then start. Ad
 
 Fullscreen checks the borderless window and drawing surface against the active Windows display mode. It does not switch modes. Check the per-screen dimensions and alternating one-pixel stripes on the grid for downstream scaling. Hidden-window tests cannot verify HDMI, projector optics or hardware scaling.
 
-Indoor and urban layouts narrow with distance and align to the hall floor and street. To supply higher resolution imagery, see START HERE.txt. The bundled backgrounds still require enlargement at UHD.
+Indoor and urban layouts narrow with distance and align to the hall floor and street. To supply higher resolution imagery, see START HERE.txt. All four backgrounds were rendered in Blender at 5376 × 3024. Bay Atrium is an original indoor setting inspired by The Shoppes. JPEG decode resolution follows viewport, crop and available memory. The projector laptop needs no 3D engine.
+
+Cache the five Poly Haven materials in SOURCES.txt as 2K JPEGs under build/textures using the naming convention below. Run render_uhd.py via the Blender batch wrapper with arguments 5376 indoor urban outdoor atrium. Copy each reviewed build/NAME-5376.jpg to assets/NAME-uhd.jpg before rebuilding the app.
 
 ## Local review · KUA-109
 
-The three range cards use generated scenes. Outdoor maps 25 and 100 m to the first beam, 200 m to the second and 300 m to the third. Midpoints of 150 and 250 m select the farther row. Automatic height and lane separation follow depth. Manual settings override either axis independently. The four Singapore location photographs are scenery only. Five retired views have no preset migration. The redraws follow the supplied reference and use editable estimated dimensions.
+The original three range cards use generated scenes. Outdoor maps 25 and 100 m to the first beam, 200 m to the second and 300 m to the third. Midpoints of 150 and 250 m select the farther row. Automatic height and lane separation follow depth. Manual settings override either axis independently. The four Singapore location photographs are scenery only. Five retired views have no preset migration. The redraws follow the supplied reference and use editable estimated dimensions.
 
 ## v0.4.0 · KUA-108
 
@@ -24,7 +26,7 @@ Build with `./build.ps1 -Test`. Start with [the operator guide](START%20HERE.txt
 
 The UI review covered startup, output routing, Scene, Figures, Layout, Screen, calibration, error states, saved setups and keyboard controls. A single private preview opens. F11 shows the automatic destination, F5 applies edits, and F8 keeps blank and restore within reach. The new Figures tab separates sizing and imports from weather. SV6 adds animation mode. Older profiles start in Eco. See build/figures.png, compact.png, line.png and review.png after self-test.
 
-The one-line method uses half the first output width rounded down in pixels. Recheck the grid after zoom, keystone, resolution or display changes. The outdoor view follows the visible baffles, white numbering and earth banks around [13:27](https://www.youtube.com/watch?v=npfi0QVHBlw&t=807s). All three sets are approximations. See [sources and limitations](SOURCES.txt).
+The one-line method uses half the first output width rounded down in pixels. Recheck the grid after zoom, keystone, resolution or display changes. The outdoor view follows the visible baffles, white numbering and earth banks around [13:27](https://www.youtube.com/watch?v=npfi0QVHBlw&t=807s). All four sets are approximations. See [sources and limitations](SOURCES.txt).
 
 Weather timing in build/cost.txt compares 15 warmed 1080p DrawToBitmap frames per mode. It excludes setup, monitor presentation and frame pacing. Check the physical projector and integrated graphics on site.
 
@@ -65,7 +67,7 @@ Review covered the desk at 940 × 650 and 814 × 608, the guide, the output and 
 
 ### Large screens
 
-For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The generated indoor, urban and outdoor images are 1672 × 941. Auto adjusts the crop for distance and row extent, then aligns the floor to the highest base. Wide and Close override the crop factor. Numbers are hidden when too small or outside the visible beam. Extreme heights or aspect ratios may crop the beam. Other photo modes keep fixed framing. These views use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
+For a measured 1:1 pixel path, use **Local photo** with a matching opaque image in `local-packs/scene.png` or `local-packs/scene.jpg`. PNG takes priority. Restart to reload. Use the combined output dimensions for a span. Mismatched aspect ratios crop from the centre. The four range images are 5376 × 3024. Auto adjusts the crop for distance and row extent, then aligns the floor to the highest base. Wide and Close override the crop factor. Numbers are hidden when too small or outside the visible beam. Extreme heights or aspect ratios may crop the beam. Other photo modes keep fixed framing. These views use bicubic scaling. Bukit Panjang is 4080 × 3060. The phone reference crop contains only 89 × 230 source pixels. None gains new detail from a larger display.
 
 Hidden tests render 3840 × 2160 and 7680 × 4320 and verify the calibrated square width to within one pixel. A synthetic 7680 × 4320 PNG preserves single-pixel stripes at the centre of one large output and across two 3840 × 4320 virtual tiles. See build/detail7680.png for the outdoor crop. This does not verify physical output resolution or projector optics.
 
