@@ -158,12 +158,25 @@ public partial class Desk : Form {
         }catch(FormatException ex){Error(ex.Message);draft.Frame=null;draft.Invalidate();State();return null;}
     }
     void Error(string msg){info.ForeColor=UI.Alert;info.Text=msg;}
+    internal bool PrepareDesk(){
+        // Maximized windows can extend their invisible resize border onto a neighbour.
+        // Use Windows' largest-overlap monitor, never an any-pixel intersection test.
+        if(Screen.FromRectangle(Bounds).Primary)return true;
+        var area=Screen.PrimaryScreen.WorkingArea;
+        WindowState=FormWindowState.Normal;
+        var size=new Size(Math.Min(Width,area.Width),Math.Min(Height,area.Height));
+        Bounds=new Rectangle(area.Left+(area.Width-size.Width)/2,area.Top+(area.Height-size.Height)/2,size.Width,size.Height);
+        if(Screen.FromRectangle(Bounds).Primary)return true;
+        message="Could not return controls to the main screen. Check Windows display settings.";
+        Error(message);UpdateQuick();return false;
+    }
     public void Present(){
         var r=RefreshDraft();if(r==null)return;
         var targets=routes[route.SelectedIndex];
-        if(targets.Any(t=>t.Bounds.IntersectsWith(Bounds) || t.Bounds.IntersectsWith(Screen.PrimaryScreen.Bounds) || t.Bounds.Size!=targets[0].Bounds.Size)){
-            Error("Keep controls on primary. Spanning requires matching resolutions.");return;
+        if(targets.Any(t=>t.Primary || t.Bounds.IntersectsWith(Screen.PrimaryScreen.Bounds) || t.Bounds.Size!=targets[0].Bounds.Size)){
+            Error("Use extended displays with matching resolutions for a span.");return;
         }
+        if(targets.Length>0 && !PrepareDesk())return;
         if(outputs.Count==0){
             for(int i=0;i<Math.Max(1,targets.Length);i++){
                 bool preview=targets.Length==0;
@@ -208,9 +221,7 @@ public partial class Desk : Form {
         }
         if(!fullscreen){
             var destination=AutoDisplay();
-            if(destination!=Screen.PrimaryScreen.Bounds && destination.IntersectsWith(Bounds)){
-                Error("Move controls to the primary display first.");return;
-            }
+            if(destination!=Screen.PrimaryScreen.Bounds && !PrepareDesk())return;
             if(live==null){
                 if(RefreshDraft()==null)return;
                 Present();

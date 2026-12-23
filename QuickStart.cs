@@ -151,7 +151,7 @@ public partial class Desk {
         string key=RoomKey();
         var selected=routes[route.SelectedIndex];
         var area=selected.Length==0?AutoDisplay():selected[0].Bounds;
-        if(area.IntersectsWith(Bounds)){message="Move this window onto the laptop first.";UpdateQuick();return;}
+        if(!PrepareDesk())return;
         var grid=Room.Parse(Fields(),0,0);
         using(var screen=new Output(false,0,1){Bounds=area,FormBorderStyle=FormBorderStyle.None,TopMost=true})
         using(var confirm=new Form{Text="Check display",ClientSize=new Size(480,235),StartPosition=FormStartPosition.CenterParent,

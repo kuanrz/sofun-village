@@ -4,7 +4,7 @@ Simulated Projection Environment for Calibrated Tactical Range Exercises
 Extract all files and open SPECTRE.exe. No installation or internet connection required.
 
 QUICK START
-1. Press Win + P and choose Extend. In Windows Display settings choose the projector's native resolution. Keep controls on the laptop.
+1. Press Win + P and choose Extend. In Windows Display settings choose the projector's native resolution. Keep controls on the main display. If the controls are on the projector, Check grid and external fullscreen move them back automatically.
 2. Choose Calibrate. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Verify the four edges, square size and fine stripes. Confirm only if they match. Repeat after moving the projector.
 3. Choose a scene, distance and figure count. Start with F11. F5 applies changes, F8 blanks or restores, Esc stops. Without an extended display you can preview on the laptop. Use Advanced for manual controls or multiple projectors.
 4. Room file transfers width, height and viewing distance only. Reset scene keeps measurements. Recheck the grid after importing or reconnecting.

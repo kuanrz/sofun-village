@@ -500,7 +500,19 @@ static class Checks {
                 }
                 d.Stop();
                 if(Screen.AllScreens.Length>1){
+                    var originalBounds=d.Bounds;
+                    var overhang=Screen.PrimaryScreen.Bounds;
+                    overhang.Inflate(8,8);d.Bounds=overhang;
+                    var before=d.Bounds;
+                    Check(d.PrepareDesk() && d.Bounds==before,"grid accepts primary resize border without moving desk");
+                    d.Full();
+                    Check(d.fullscreen && d.outputs.Count==1 && d.outputs[0].Bounds==d.AutoDisplay(),"maximized border auto fullscreen");
+                    d.Stop();
+                    d.Bounds=d.AutoDisplay();
+                    Check(d.PrepareDesk() && Screen.FromRectangle(d.Bounds).Primary,"recover controls on external display");
+                    d.Bounds=overhang;
                     d.route.SelectedIndex=1;d.Full();
+                    d.Bounds=originalBounds;
                     Check(d.outputs.Count==1 && d.outputs[0].Bounds==d.AutoDisplay() && !d.outputs[0].Surface.Preview,"F11 explicit monitor");
                     d.Full();Check(d.live==null && d.outputs.Count==0,"F11 close external output");
                 }
