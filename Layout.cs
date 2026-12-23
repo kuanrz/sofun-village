@@ -24,11 +24,11 @@ public partial class Room {
     }
     internal bool SceneLanes {get{return AdaptiveScene.Supports(Pattern) && Fixture!=0 && Fixture!=3;}}
     internal bool AutoRow {get{return Pattern==9 && SceneLanes;}}
-    // Keep distant lanes inside the corridor or courtyard while respecting physical overrides.
-    double Nearness {get{return Math.Min(1,Math.Pow(25/Range,.76));}}
+    // Keep distant lanes inside the hall or street while respecting physical overrides.
+    double Nearness {get{return Math.Min(1,25/Range);}}
     internal int DepthRow {get{return Range<150?1:Range<250?2:3;}}
-    internal float LaneSpan {get{return !AutoRow?(float)(.22+.72*Nearness):DepthRow==1?.91f:DepthRow==2?.415f:.268f;}}
-    internal double GroundLine {get{return !AutoRow?(Pattern==8?.43+.21*Nearness:.52+.14*Nearness):DepthRow==1?.575+Math.Max(0,1-Range/100)*.075:DepthRow==2?.51:.48;}}
+    internal float LaneSpan {get{return !AutoRow?(float)(Pattern==8?.19+.58*Nearness:.044+.50*Nearness):DepthRow==1?.91f:DepthRow==2?.415f:.268f;}}
+    internal double GroundLine {get{return !AutoRow?(Pattern==8?.526+.168*Nearness:.572+.171*Nearness):DepthRow==1?.575+Math.Max(0,1-Range/100)*.075:DepthRow==2?.51:.48;}}
     public Room Arrange(string[] input){
         int n,spacing,anchor;
         if(input.Length!=7 || !int.TryParse(input[0],out n) || n<1 || n>100)

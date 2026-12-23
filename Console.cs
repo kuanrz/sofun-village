@@ -81,6 +81,7 @@ public partial class Desk : Form {
         SetupAnimation();
         loading=false;UpdateFixture();
         SetupResume();
+        BuildQuick();
         KeyDown+=Shortcut;
         if(!test){
 
@@ -89,7 +90,11 @@ public partial class Desk : Form {
         FormClosed+=delegate{if(!testing)SystemEvents.DisplaySettingsChanged-=Changed; Stop();};
     }
     void Shortcut(object sender,KeyEventArgs e){
-        if(e.KeyCode==Keys.F5)Present();
+        if(Simple && (e.KeyCode==Keys.F11 || e.KeyCode==Keys.F5)){
+            if(e.KeyCode==Keys.F11 && live!=null)Stop();else StartQuick();
+        }
+        else if(Simple && e.KeyCode==Keys.Escape)Stop();
+        else if(e.KeyCode==Keys.F5)Present();
         else if(e.KeyCode==Keys.F8)Toggle();
         else if(e.KeyCode==Keys.F11)Full();
         else if(e.KeyCode==Keys.Escape){if(fullscreen)Full();else Stop();}
@@ -99,7 +104,7 @@ public partial class Desk : Form {
     void Changed(object sender,EventArgs e){
         if(IsHandleCreated && !IsDisposed)BeginInvoke(new Action(ResetRoutes));
     }
-    public void ResetRoutes(){Stop();loading=true;Routes();loading=false;RefreshDraft();notice.Text="Check display";}
+    public void ResetRoutes(){changedDisplay=true;message="Display changed. Check the connection.";Stop();loading=true;Routes();loading=false;RefreshDraft();notice.Text="Check display";if(quick!=null)SetSimple(true);}
     void Routes(){
         route.Items.Clear();routes.Clear();
         route.Items.Add("Auto  ·  F11 uses external if available");routes.Add(new Screen[0]);
@@ -172,7 +177,8 @@ public partial class Desk : Form {
                 o.FormClosed+=delegate{if(!closing)Stop();};
                 o.Resize+=delegate{SyncAnimation();};
                 outputs.Add(o);
-                if(!testing){o.Show();if(!preview)o.Bounds=targets[i].Bounds;}
+                if(!testing)o.Show();
+                if(!preview && !o.FitPixels(targets[i].Bounds)){PixelFailure();return;}
             }
         }
         live=r;published=Fingerprint();dark=false;Apply();
@@ -184,6 +190,15 @@ public partial class Desk : Form {
     internal Rectangle AutoDisplay(){
         return FullBounds(Screen.PrimaryScreen.Bounds,Screen.AllScreens.Where(s=>!s.Primary)
             .OrderBy(s=>s.Bounds.Left).Select(s=>s.Bounds));
+    }
+    string OutputPixels(){
+        if(outputs.Count==0 || outputs[0].Surface.Preview)return "";
+        var size=outputs[0].Surface.ClientSize;
+        return "   ·   "+size.Width+" × "+size.Height+(outputs.Count>1?" each":"");
+    }
+    void PixelFailure(){
+        Stop();message="Screen size mismatch. Check Windows display settings.";
+        Error(message);State();
     }
     public void Full(){
         if(route.SelectedIndex!=0){
@@ -203,11 +218,12 @@ public partial class Desk : Form {
                 if(RefreshDraft()==null)return;
                 Present();
             }
+            if(outputs.Count==0)return;
             var o=outputs[0];
             if(o.WindowState!=FormWindowState.Normal)o.WindowState=FormWindowState.Normal;
             prior=o.Bounds; o.Surface.Preview=false;
             o.FormBorderStyle=FormBorderStyle.None;
-            o.Bounds=destination;
+            if(!o.FitPixels(destination)){PixelFailure();return;}
             if(!testing){o.TopMost=true;o.Activate();}
             fullscreen=true;State();
         }else{

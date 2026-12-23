@@ -3,6 +3,13 @@ Simulated Projection Environment for Calibrated Tactical Range Exercises
 
 Extract all files and open SPECTRE.exe. No installation or internet connection required.
 
+QUICK START
+1. Press Win + P and choose Extend. In Windows Display settings choose the projector's native resolution. Keep controls on the laptop.
+2. Choose Calibrate. Project the line, measure tick centre to tick centre, then enter the length and viewing distance. Check grid shows the selected pixel dimensions. Verify the four edges, square size and fine stripes. Confirm only if they match. Repeat after moving the projector.
+3. Choose a scene, distance and figure count. Start with F11. F5 applies changes, F8 blanks or restores, Esc stops. Without an extended display you can preview on the laptop. Use Advanced for manual controls or multiple projectors.
+4. Room file transfers width, height and viewing distance only. Reset scene keeps measurements. Recheck the grid after importing or reconnecting.
+
+ADVANCED
 1. For a second screen, select Extend in Windows (Win + P). Keep the controls on your main display. F11 uses the leftmost extended display automatically or your main screen if it is the only one. Press F11 or Esc to return. Use Screen to select a specific display or span matching displays.
 2. In Calibrate, press Project line. Measure between the centres of the two ticks in centimetres. Press Esc, type the measurement and click Calculate size. Check both dimensions and correct them if needed. Continue through viewing distance and layout. Use Screen > Wall grid and F11 to verify scale with a ruler. The calculation assumes square pixels and no stretching. For a span, measure on the first screen. All tiles must have the same physical and pixel size.
 3. Choose Outdoor range, Urban blocks, Indoor hall, Toa Payoh, Bukit Timah or Bishan Park at night in Presets. The scene shortcuts reset time and weather while keeping your measurements and layout. In Scene, Eco holds fog still and caps rain at 380 streaks. Still freezes all weather. Full motion animates both effects and needs more processing power.
@@ -19,6 +26,7 @@ Choose Load picture to import a PNG or JPEG up to 32 MB and 16 megapixels. Crop 
 
 LARGE DISPLAYS
 Use the display's native resolution. For maximum detail, put an opaque photo in local-packs beside the EXE as scene.png or scene.jpg. Restart and choose Scene > View > Local photo. PNG wins if both exist. Use a photo matching the full output, including both halves of a span. For 8K UHD use 7680 x 4320. The app accepts up to 67 megapixels and 16384 pixels per side. It centre-crops and scales other shapes. Keep private photos local.
+For a replacement range background, use indoor.png, outdoor.png or urban.png in local-packs, or the same names with .jpg. Match the original perspective and ground. Use 16:9 images at least 1920 pixels wide within the limits above. Restart after replacing files. Zoom and cropping can require extra source pixels.
 The app chooses the photo resolution using the combined output pixels and available memory. Bukit Timah, Toa Payoh and Bishan Park meet or exceed 8K UHD dimensions. Outdoor range, Indoor hall and Urban blocks use 1672 x 941 images. Larger outputs can enlarge them. Small projected figures are limited by the output resolution. Always verify the wall grid at the final resolution.
 
 FIGURE LAYOUT

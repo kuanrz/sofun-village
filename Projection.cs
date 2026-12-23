@@ -99,6 +99,15 @@ public static class Projection {
                 g.DrawRectangle(accent,x0,y0,len*sx,len*sy);
                 g.DrawString(len==1?"1 m × 1 m":"10 cm × 10 cm",font,mint,w*.5f,h*.5f,align);
                 g.DrawString("GRID   "+(step*100).ToString("0")+" cm",font,Brushes.White,12,10);
+                if(!preview && v.Width>=640 && h>=360){
+                    for(int j=0;j<count;j++){
+                        int left=j*v.Width;
+                        g.DrawString(v.Width+" × "+h,font,Brushes.White,left+12,h-font.GetHeight(g)-14);
+                        int x=left+v.Width-144;
+                        g.FillRectangle(Brushes.Black,x,20,128,48);
+                        for(int k=0;k<128;k+=2)g.FillRectangle(Brushes.White,x+k,20,1,48);
+                    }
+                }
                 g.DrawRectangle(heavy,0,0,w-1,h-1);
             } else if(r.Pattern==3) {
                 for(int i=0;i<count;i++) {
@@ -191,6 +200,23 @@ public class Canvas : Panel {
 }
 public class Output : Form {
     public Canvas Surface=new Canvas {Dock=DockStyle.Fill};
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr window,IntPtr after,int x,int y,int width,int height,uint flags);
+    internal static void FitWindow(Form window,Rectangle area){
+        // WinForms may clamp the window to the primary display's tracking limit.
+        window.MaximumSize=area.Size;
+        window.Bounds=area;
+        if(window.Bounds!=area){
+            const uint keepOrderAndFocus=0x0004 | 0x0010;
+            SetWindowPos(window.Handle,IntPtr.Zero,area.X,area.Y,area.Width,area.Height,keepOrderAndFocus);
+        }
+        window.MaximumSize=Size.Empty;
+        window.PerformLayout();
+    }
+    internal bool FitPixels(Rectangle area){
+        FitWindow(this,area);
+        return Bounds==area && Surface.ClientSize==area.Size;
+    }
     public Output(bool preview,int index,int count) {
         Text="SPECTRE   /   Projection";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);

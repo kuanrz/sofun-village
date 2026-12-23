@@ -84,8 +84,49 @@ static class Checks {
             Check(Close(size[0],2.2138)&&Close(size[1],1.24526),"inches");
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
+            using(var easy=new Desk(true,temp+".guided")){
+                easy.ConfirmGrid();Check(easy.RoomChecked,"grid saved");
+                string path=temp+".guided.spectre";
+                easy.ExportRoom(path);
+                easy.values[2].Text="7.5";
+                Check(!easy.RoomChecked,"viewing change requires check");
+                easy.ImportRoom(path);
+                Check(!easy.RoomChecked && easy.values[2].Text!="7.5","import resets grid");
+                File.WriteAllText(path,"SPECTRE-ROOM-1\\ninvalid\\n0\\n0");
+                var snapshot=easy.draft.Frame;
+                Invalid(()=>easy.ImportRoom(path));
+                Check(snapshot==easy.draft.Frame,"invalid import atomic");
+                easy.countBox.Text="3";easy.ResetScene();
+                Check(easy.draft.Frame.Count==1 && Close(snapshot.Width,easy.draft.Frame.Width),"reset preserves calibration");
+                easy.ConfirmGrid();easy.Save();
+                easy.StartQuick();easy.ResetRoutes();
+                Check(easy.Simple && easy.live==null && !easy.RoomChecked,"HDMI reset");
+                foreach(int pattern in new[]{8,10})foreach(int distance in new[]{25,100,200,300})foreach(int figures in new[]{1,3,8}){
+                    easy.mode.SelectedIndex=pattern;easy.values[3].Text=distance.ToString();easy.countBox.Text=figures.ToString();
+                    var room=easy.draft.Frame;
+                    Check(room!=null && room.Count==figures && Enumerable.Range(0,figures).All(i=>{
+                        var b=room.Bounds(1,1,i);
+                        return b.Left>=0 && b.Right<=1 && b.Top>=0 && Math.Abs(b.Bottom-room.GroundLine)<.0001;
+                    }),"auto layout "+pattern+" "+distance+" "+figures);
+                }
+                foreach(var size2 in new[]{new Size(1366,768),new Size(1920,1080),new Size(3840,2160)}){
+                    using(var output=new Output(false,0,1))
+                    {
+                        var handle=output.Handle;
+                        Check(output.FitPixels(new Rectangle(Point.Empty,size2)),"fullscreen pixels "+size2+" actual "+output.Bounds+" panel "+output.Surface.ClientSize);
+                    }
+                    easy.mode.SelectedIndex=0;
+                    using(var bmp=new Bitmap(size2.Width,size2.Height)){
+                        using(var graphics=Graphics.FromImage(bmp))Projection.Paint(graphics,size2,easy.draft.Frame,false,0,1);
+                        Check(Enumerable.Range(0,128).All(k=>bmp.GetPixel(size2.Width-144+k,24).R==(k%2==0?255:0)),"pixel grid "+size2);
+                    }
+                }
+            }
+            using(var reopened=new Desk(true,temp+".guided"))Check(reopened.RoomChecked && reopened.live==null,"private restart");
             using(var d=new Desk(true,temp)){
                 Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==6,"art default");
+                Check(d.Simple && d.live==null && !d.RoomChecked,"guided start stays private");
+                d.SetSimple(false);
                 var originalRow=d.draft.Frame;
                 float distant=AdaptiveScene.Zoom(originalRow);
                 d.values[3].Text="25";
@@ -464,6 +505,7 @@ static class Checks {
             return 0;
         }catch(Exception ex){File.WriteAllText("build/checks.txt","FAIL after "+n+" checks. "+ex);return 1;}
         finally{
+            if(Directory.Exists(Path.GetDirectoryName(temp)))foreach(var f in Directory.GetFiles(Path.GetDirectoryName(temp),"test.txt.guided*"))File.Delete(f);
             var folder=Path.Combine(Path.GetDirectoryName(temp),"presets");
             if(Directory.Exists(folder)){
                 foreach(var path in Directory.GetFiles(folder,"p-*.txt*"))File.Delete(path);

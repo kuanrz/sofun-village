@@ -161,6 +161,7 @@ public partial class Desk {
         activeOutput.Width=w-494;status.Width=w-494;
         int l=w-369, ph=h-139;
         left.Size=new Size(l,ph);right.SetBounds(l+1,65,368,ph);
+        FitQuick(w);
         foreach(var p in pages)p.Height=ph-56;
         UpdateLaneVisibility();
         title.Width=l-210;draftState.SetBounds(l-190,6,168,40);
@@ -279,7 +280,7 @@ public partial class Desk {
         show.Text=dark?"Show now   F5":live!=null?"Update   F5":route.SelectedIndex==0?"Window   F5":"Project   F5";
         var dest=route.SelectedIndex==0?AutoDisplay():routes[route.SelectedIndex][0].Bounds;
         if(live==null)activeOutput.Text="F11   ·   "+(route.SelectedIndex>0 && routes[route.SelectedIndex].Length>1?"Span":dest==Screen.PrimaryScreen.Bounds?"Laptop":"External")+"   ·   "+(dest.Width*Math.Max(1,routes[route.SelectedIndex].Length))+" × "+dest.Height;
-        else if(fullscreen)activeOutput.Text+="   ·   "+dest.Width+" × "+dest.Height;
+        else activeOutput.Text+=OutputPixels();
         var primary=route.SelectedIndex==0 && live==null?full:show;
         foreach(var action in new[]{full,show}){
             action.BackColor=action==primary?UI.Green:UI.Field;
@@ -322,6 +323,7 @@ public partial class Desk {
                 (frame.Count>1?"\n"+measure.Length(frame.Centres.Last()-frame.Centres.First())+" "+measure.Unit+" between outer centres":"\nSingle position");
         }
         for(int i=0;i<5;i++)UI.Select(figureKeys[i],fixture.SelectedIndex==6+i);
+        UpdateQuick();
         SyncAnimation();
         bool sized=fixture.SelectedIndex!=0;
         UI.Group(values[6]).Visible=UI.Group(values[7]).Visible=sized;

@@ -2,6 +2,14 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+## v0.6 local preview · KUA-110
+
+Quick Start opens privately. Calibrate, verify the external grid, then start. Advanced retains the full editor. Import and export transfer only the three room measurements. Screen changes stop projection. Recheck after any physical move even when the display name and resolution stay the same.
+
+Fullscreen checks the borderless window and drawing surface against the active Windows display mode. It does not switch modes. Check the per-screen dimensions and alternating one-pixel stripes on the grid for downstream scaling. Hidden-window tests cannot verify HDMI, projector optics or hardware scaling.
+
+Indoor and urban layouts narrow with distance and align to the hall floor and street. To supply higher resolution imagery, see START HERE.txt. The bundled backgrounds still require enlargement at UHD.
+
 ## Local review · KUA-109
 
 The three range cards use generated scenes. Outdoor maps 25 and 100 m to the first beam, 200 m to the second and 300 m to the third. Midpoints of 150 and 250 m select the farther row. Automatic height and lane separation follow depth. Manual settings override either axis independently. The four Singapore location photographs are scenery only. Five retired views have no preset migration. The redraws follow the supplied reference and use editable estimated dimensions.
@@ -51,7 +59,7 @@ Windows Imaging Component selects a JPEG decode width from the combined render a
 
 Start with **Calibrate**. Enter dimensions, viewing distance and spacing, then review before applying. Use Scene, Layout and Screen for individual changes. SV3 stores room units and lighting. SV1 and SV2 load in metric and day mode. See [START HERE](START%20HERE.txt).
 
-The indoor range, tropical outdoor range and urban facade are generated, fictional fixed views. Public references include [PIONEER](https://defencepioneer.sg/pioneer-articles/27feb26_news1) and [TODAY](https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live). Urban windows now have fixed positions independent of the overlay. Morning and night apply colour gradients to the scenery. These views do not model depth, real illumination or visibility. The figure reference limitations below still apply.
+The indoor range, tropical outdoor range and urban street are generated, fictional fixed views. Public references include [PIONEER](https://defencepioneer.sg/pioneer-articles/27feb26_news1) and [TODAY](https://www.todayonline.com/singapore/new-saf-indoor-firing-range-goes-live). Urban windows now have fixed positions independent of the overlay. Morning and night apply colour gradients to the scenery. These views do not model depth, real illumination or visibility. The figure reference limitations below still apply.
 
 Review covered the desk at 940 × 650 and 814 × 608, the guide, the output and individual tabs. Controls for infrequent adjustments moved into their own tabs. Compact panels scroll independently so Blank remains accessible. Position rings make small figures legible during review. Run `./build.ps1 -Test` to regenerate the offscreen images in build. 125 checks cover geometry, all three lighting presets across the three new scenes, conversions, profile migration and private edits. Physical scale, display seams and mixed DPI still need a hardware check.
 

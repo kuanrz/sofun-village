@@ -11,6 +11,58 @@ static class Photography {
     static readonly string[] names={"toa_payoh","bukit_timah","bishan","indoor","outdoor","urban"};
     static readonly Size[] sizes={new Size(8064,6048),new Size(8064,6048),new Size(10192,4352),new Size(1672,941),new Size(1672,941),new Size(1672,941)};
     static Bitmap cached;
+    static bool enhanced;
+    static readonly string[] overrides=new string[6];
+    static Photography(){
+        for(int i=3;i<6;i++){
+            string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"local-packs",names[i]+".png");
+            if(!File.Exists(file))file=Path.ChangeExtension(file,".jpg");
+            if(!File.Exists(file))continue;
+            try{
+                using(var stream=File.OpenRead(file)){
+                    var decoder=BitmapDecoder.Create(stream,BitmapCreateOptions.DelayCreation,BitmapCacheOption.None);
+                    var frame=decoder.Frames[0];
+                    if(frame.PixelWidth<1920 || frame.PixelWidth>16384 || frame.PixelHeight>16384 ||
+                        (long)frame.PixelWidth*frame.PixelHeight>67000000 || Math.Abs(frame.PixelWidth/(double)frame.PixelHeight-16.0/9)>.01)continue;
+                    sizes[i]=new Size(frame.PixelWidth,frame.PixelHeight);overrides[i]=file;
+                }
+            }catch(Exception){continue;}
+        }
+    }
+    static string Resource(int index){
+        return names[index]+(index==3 || index==5?"-hd.png":".jpg");
+    }
+    static Bitmap Load(int index,int width){
+        if(overrides[index]!=null){
+            try{using(var stream=File.OpenRead(overrides[index]))return DecodeStream(stream,width);}
+            catch(Exception){overrides[index]=null;sizes[index]=new Size(1672,941);width=Math.Min(width,1672);}
+        }
+        return Decode(Resource(index),width);
+    }
+    // A bounded luminance correction before interpolation keeps fine edges visible.
+    // Do it once per decoded backdrop, never on the rain/fog animation loop.
+    static void Detail(Bitmap image){
+        int w=image.Width,h=image.Height;
+        var bits=image.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadWrite,image.PixelFormat);
+        try{
+            int[] pixels=new int[w*h];
+            byte[] luma=new byte[pixels.Length];
+            Marshal.Copy(bits.Scan0,pixels,0,pixels.Length);
+            for(int i=0;i<pixels.Length;i++){
+                int p=pixels[i];luma[i]=(byte)((((p>>16)&255)+2*((p>>8)&255)+(p&255))>>2);
+            }
+            for(int y=1;y<h-1;y++)for(int i=y*w+1;i<(y+1)*w-1;i++){
+                int d=(4*luma[i]-luma[i-1]-luma[i+1]-luma[i-w]-luma[i+w])/5;
+                if(d==0)continue;
+                d=Math.Max(-12,Math.Min(12,d));
+                int p=pixels[i];
+                pixels[i]=(p&unchecked((int)0xff000000))|(Clamp((p>>16&255)+d)<<16)|(Clamp((p>>8&255)+d)<<8)|Clamp((p&255)+d);
+            }
+            Marshal.Copy(pixels,0,bits.Scan0,pixels.Length);
+        }finally{image.UnlockBits(bits);}
+    }
+    static int Clamp(int value){return Math.Max(0,Math.Min(255,value));}
+
     internal static int LoadedWidth {get{return cached==null?0:cached.Width;}}
     static int scene=-1;
     [StructLayout(LayoutKind.Sequential)]
@@ -26,7 +78,9 @@ static class Photography {
         return Math.Min(source.Width,Math.Min(cap,wanted));
     }
     public static Bitmap Decode(string name,int width){
-        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name)){
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))return DecodeStream(stream,width);
+    }
+    static Bitmap DecodeStream(Stream stream,int width){
             var decoder=new BitmapImage();
             decoder.BeginInit();decoder.CacheOption=BitmapCacheOption.OnLoad;
             decoder.StreamSource=stream;decoder.DecodePixelWidth=width;decoder.EndInit();decoder.Freeze();
@@ -37,7 +91,6 @@ static class Photography {
             try{source.CopyPixels(System.Windows.Int32Rect.Empty,bits.Scan0,h*bits.Stride,bits.Stride);}
             finally{bmp.UnlockBits(bits);}
             return bmp;
-        }
     }
     static int Index(int pattern){return pattern>=14?pattern-14:pattern-5;}
     public static string Description(int pattern,int w,int h){
@@ -46,12 +99,17 @@ static class Photography {
     }
     public static void Draw(Graphics g,Room r,int w,int h){
         int n=Index(r.Pattern);
-        int width=Tier(sizes[n],w,h,FreeMB());
+        float zoom=AdaptiveScene.Supports(r.Pattern)?AdaptiveScene.Zoom(r):1;
+        int width=Tier(sizes[n],(int)Math.Ceiling(w*zoom),(int)Math.Ceiling(h*zoom),FreeMB());
+        if(AdaptiveScene.Supports(r.Pattern) && sizes[n].Width==1672)width=1672;
         if(scene!=n || cached==null || cached.Width<width || (cached.Width>width && FreeMB()<512)){
             if(cached!=null){cached.Dispose();cached=null;}
-            try{cached=Decode(names[n]+".jpg",width);}
-            catch(OutOfMemoryException){cached=Decode(names[n]+".jpg",1024);}
-            scene=n;
+            try{cached=Load(n,width);}
+            catch(OutOfMemoryException){cached=Decode(Resource(n),1024);}
+            scene=n;enhanced=false;
+        }
+        if(!enhanced && w>cached.Width && cached.Width<=1800 && FreeMB()>384){
+            Detail(cached);enhanced=true;
         }
         if(AdaptiveScene.Supports(r.Pattern))AdaptiveScene.Draw(g,cached,r,w,h);
         else Scenery.Cover(g,cached,w,h,.5f,.5f);
@@ -67,7 +125,7 @@ static class AdaptiveScene {
         var first=r.Bounds(1,1);
         var last=r.Bounds(1,1,r.Count-1);
         double spread=Math.Max(.5-first.Left,last.Right-.5)*2;
-        return 1+(float)(.45/(1+Math.Pow(r.Range/45,1.6))*(1-.65*spread));
+        return 1+(float)((r.Pattern==9?.45:.12)/(1+Math.Pow(r.Range/45,1.6))*(1-.65*spread));
     }
     public static void Draw(Graphics g,Bitmap photo,Room r,int w,int h){
         // Locate the floor just behind the highest base. Keep the full viewport covered.
@@ -81,15 +139,24 @@ static class AdaptiveScene {
         if(r.AutoRow)horizon=Math.Max(.12f*h,Math.Min(.68f*h,floor-h*((float)r.GroundLine-.445f)));
         float scale=Math.Max(w/(float)photo.Width,h/(float)photo.Height)*Zoom(r);
         // Source floor lines measured from the indoor, outdoor and urban plates.
-        float floorLine=r.Pattern==10?.635f:.48f;
-        if(r.Pattern==8){
-            // The indoor wall meets the floor lower at the edges than in the centre.
-            float extent=Math.Max(.5f-r.Bounds(1,1).Left,r.Bounds(1,1,r.Count-1).Right-.5f);
-            floorLine=.525f+.105f*Math.Max(0,(extent-.105f)/.395f);
+        float floorLine=.48f;
+        if(r.Pattern==10 || r.Pattern==8){
+            // Scene-space clearance for the outermost support at the road kerb or hall wall.
+            float edge=0;
+            for(int i=0;i<r.Count;i++){
+                var box=r.Bounds(1,1,i);
+                edge=Math.Max(edge,Math.Abs(box.Left+box.Width/2-.5f)+box.Width*.93f);
+            }
+            floorLine=r.Pattern==8?.523f+.28f*Math.Max(0,edge-.105f):.57f+.60f*Math.Max(0,edge-.019f);
+            horizon=Math.Min(floorLine*h,Math.Max(.10f*h,floor-.006f*h));
         }
         float sh=Math.Max(photo.Height*scale,Math.Max(horizon/floorLine,(h-horizon)/(1-floorLine)));
         float sw=sh*photo.Width/photo.Height;
         float y=horizon-floorLine*sh;
+        if(r.Pattern!=9){
+            // Keep the original perspective stationary until the footprint requires a crop.
+            y=Math.Max(h-sh,Math.Min((h-sh)*.55f,floor-.006f*h-floorLine*sh));
+        }
         var state=g.Save();
         try{
             g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;

@@ -2,10 +2,10 @@
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | Where-Object { $_.Name -notin @("indoor.png","outdoor.png","urban.png","figures.png") } | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
+$assets=Get-ChildItem -Path assets/*.jpg,assets/*.png | Where-Object { $_.Name -notin @("indoor.png","outdoor.png","urban.png","figures.png","indoor.jpg","urban.jpg") } | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
 New-Item -ItemType Directory -Force build | Out-Null
 Add-Type -AssemblyName System.Drawing
-foreach($item in Get-ChildItem -Path assets/outdoor.jpg,assets/urban.jpg,assets/toa_payoh.jpg,assets/indoor.jpg){
+foreach($item in Get-ChildItem -Path assets/outdoor.jpg,assets/urban-hd.png,assets/indoor-hd.png){
     $img=[Drawing.Image]::FromFile($item.FullName)
     try {
         $thumb=[Drawing.Bitmap]::new(480,[int](480*$img.Height/$img.Width))
@@ -14,14 +14,14 @@ foreach($item in Get-ChildItem -Path assets/outdoor.jpg,assets/urban.jpg,assets/
             $graphics.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
             $graphics.DrawImage($img,0,0,$thumb.Width,$thumb.Height)
         } finally {$graphics.Dispose()}
-        $file="$PSScriptRoot/build/$($item.BaseName).thumb"
+        $file="$PSScriptRoot/build/$($item.BaseName.Replace('-hd','')).thumb"
         $thumb.Save($file,[Drawing.Imaging.ImageFormat]::Jpeg)
         $thumb.Dispose()
-        $assets+="/resource:$file,$($item.BaseName).thumb"
+        $assets+="/resource:$file,$($item.BaseName.Replace('-hd','')).thumb"
     } finally {$img.Dispose()}
 }
 $wpf="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/WPF"
-& $compiler "/r:$wpf/WindowsBase.dll" "/r:$wpf/PresentationCore.dll" /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /win32icon:assets/SPECTRE.ico '/out:SPECTRE.exe' /resource:SOURCES.txt,SOURCES.txt /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll @assets Program.cs Weather.cs Presets.cs Photography.cs Artwork.cs Projection.cs Console.cs DeskView.cs Guide.cs Measurements.cs Scenery.cs Layout.cs Checks.cs
+& $compiler "/r:$wpf/WindowsBase.dll" "/r:$wpf/PresentationCore.dll" /nologo /target:winexe /platform:x64 /optimize+ /win32manifest:app.manifest /win32icon:assets/SPECTRE.ico '/out:SPECTRE.exe' /resource:SOURCES.txt,SOURCES.txt /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll @assets Program.cs Weather.cs Presets.cs Photography.cs Artwork.cs Projection.cs Console.cs QuickStart.cs DeskView.cs Guide.cs Measurements.cs Scenery.cs Layout.cs Checks.cs
 if($LASTEXITCODE){throw "Compile failed ($LASTEXITCODE)"}
 if($Test){
     $p=Start-Process -FilePath "$PSScriptRoot\SPECTRE.exe" -ArgumentList '--self-test' -WindowStyle Hidden -PassThru -Wait

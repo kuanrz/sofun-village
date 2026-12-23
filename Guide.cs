@@ -6,7 +6,7 @@ using System.Linq;
 
 public partial class Desk {
     void OpenGuide(bool diagonalOnly){
-        using(var wizard=new Guide(this,diagonalOnly)){wizard.method.SelectedIndex=2;wizard.ShowDialog(this);}
+        using(var wizard=new Guide(this,diagonalOnly)){wizard.method.SelectedIndex=2;if(wizard.ShowDialog(this)==DialogResult.OK){changedDisplay=true;message="Measurements applied. Verify the grid.";UpdateQuick();}}
     }
     public sealed class Guide:Form {
         readonly Desk desk;
@@ -41,7 +41,7 @@ public partial class Desk {
             string key=ScreenKey();
             if(!desk.testing)using(var line=new Form{FormBorderStyle=FormBorderStyle.None,AutoScaleMode=AutoScaleMode.None,
                 StartPosition=FormStartPosition.Manual,Bounds=display,BackColor=Color.Black,TopMost=true,ShowInTaskbar=false}){
-                line.Shown+=delegate{line.Bounds=display;};
+                line.Shown+=delegate{Output.FitWindow(line,display);};
                 line.Paint+=delegate(object o,PaintEventArgs e){
                     int w=line.ClientSize.Width,y=line.ClientSize.Height/2,x=w/4,end=x+w/2;
                     using(var pen=new Pen(Color.White,2)){
@@ -58,7 +58,7 @@ public partial class Desk {
                 };
                 line.MouseClick+=delegate{line.Close();};
                 line.ShowDialog(this);
-                if(line.ClientSize!=display.Size){error.Text="Display changed. Project again.";return;}
+                if(line.Bounds!=display || line.ClientSize!=display.Size){error.Text="Display changed. Project again.";return;}
             }
             topology=key;measured.Focus();
         }
