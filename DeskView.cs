@@ -49,7 +49,7 @@ public partial class Desk {
     Panel left,right,bottom,head;
     Panel[] pages=new Panel[3];
     Button[] tabs=new Button[3],photos=new Button[4],distances=new Button[3],counts=new Button[6];
-    int[] numbers={1,2,3,4,6,8},views={12,13,14,15};
+    int[] numbers={1,2,3,4,6,8},views={9,10,14,15};
     Label draftState,notice,title,help,layoutHint,sceneHint,activeOutput;
     Button blank,show,full,calibrate,saveRoom,loadRoom,import,resetSize;
     public int page;
@@ -76,7 +76,7 @@ public partial class Desk {
         AutoScroll=true;
         body.BackColor=UI.Surface;Controls.Add(body);
         head=UI.Add(body,new Panel{BackColor=Color.White},0,0,900,64);
-        UI.Text(head,"SOFUN Village",22,0,180,64,22,true);
+        UI.Text(head,"SPECTRE",22,0,175,64,24,true);
         measureMode=UI.Pick(head,"Room units",new[]{"Metres","Inches"},198,14,109);
         notice=UI.Text(head,"",320,0,130,64,13);
         saveRoom=UI.Action(head,"Save as…",0,14,108,36,SaveAs);
@@ -88,11 +88,11 @@ public partial class Desk {
         draftState=UI.Text(left,"",265,6,230,40,14,true);draftState.TextAlign=ContentAlignment.MiddleRight;
         UI.Add(left,draft,22,50,460,260);
         info=UI.Text(left,"",22,312,460,48);
-        string[] names={"Indoor","Outdoor","Toa Payoh","Bukit Timah"};
-        string[] files={"indoor_photo","tyneham","toa_payoh","bukit_timah"};
+        string[] names={"Outdoor","Urban","Toa Payoh","Bukit Timah"};
+        string[] files={"outdoor","urban","toa_payoh","bukit_timah"};
         for(int i=0;i<4;i++){
             int j=i;
-            var b=photos[i]=UI.Action(left,names[i],0,0,110,88,delegate{mode.SelectedIndex=views[j];});
+            var b=photos[i]=UI.Action(left,names[i],0,0,110,88,delegate{ApplyScene(j<2?j:j+1);});
             b.TextAlign=ContentAlignment.BottomCenter;b.Font=UI.Type(13,true);
             b.AccessibleName=names[i]+" scene";
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(files[i]+".thumb"))
@@ -151,7 +151,7 @@ public partial class Desk {
     void ScenePage(){
         var p=pages[0];
         UI.Text(p,"View",20,6,190,22,14,true);
-        mode=UI.Pick(p,"View",Room.Names,20,31,193);mode.SelectedIndex=13;
+        mode=UI.Pick(p,"View",Room.Names,20,31,193);mode.SelectedIndex=9;
         UI.Text(p,"Time of day",224,6,116,22,14,true);
         light=UI.Pick(p,"Time of day",new[]{"Day","Morning","Night"},224,31,116);
         light.SelectedIndexChanged+=delegate{RefreshDraft();};
@@ -166,7 +166,8 @@ public partial class Desk {
         weather=UI.Pick(p,"Weather",new[]{"Clear","Rain","Fog","Rain + fog"},224,187,116);
         weather.SelectedIndexChanged+=delegate{RefreshDraft();};
         fixture=UI.Pick(p,"Figure",Room.Fixtures,20,187,193);
-        fixture.SelectedIndex=Images.Reference==null?1:4;
+        if(Images.Reference==null)fixture.HiddenIndex=4;
+        fixture.SelectedIndex=1;
         showObject.Font=UI.Type(14);showObject.Checked=true;showObject.Text="Show figures";showObject.ForeColor=UI.Ink;
         UI.Add(p,showObject,20,232,145,30);
         import=UI.Action(p,"Load picture…",186,231,154,32,PickPicture);
@@ -217,13 +218,14 @@ public partial class Desk {
         bool invalid=draft.Frame==null;
         draftState.Text=invalid?"Check settings":live==null?"Private preview":published!=Fingerprint()?"Pending changes":dark?"Output blanked":"Up to date";
         draftState.ForeColor=invalid?UI.Alert:UI.Green;
-        status.Text=live==null?"Output closed":dark?"Output blanked":fullscreen?"Laptop fullscreen":route.SelectedIndex==0?"Laptop preview":"Presenting";
+        status.Text=live==null?"Output closed":dark?"Output blanked":fullscreen?(outputs[0].Bounds==Screen.PrimaryScreen.Bounds?"Laptop fullscreen":"External fullscreen"):route.SelectedIndex==0?"Laptop preview":"Presenting";
         activeOutput.Text=live==null?route.Text:Room.Names[live.Pattern]+(live.Pattern>=4?"    ·    "+(live.Pattern==16?"Night":light.Items[live.Light]):"")+(live.Pattern==0 || live.Pattern==3?"":"    ·    "+live.Range+" m")+(route.SelectedIndex==0?"":"    ·    "+route.Text);
         blank.Text=dark?"Restore   F8":"Blank   F8";blank.Enabled=live!=null;
-        full.Enabled=route.SelectedIndex==0 && (!invalid || fullscreen);
+        bool exitFull=fullscreen || (route.SelectedIndex!=0 && live!=null);
+        full.Enabled=!invalid || exitFull;
         show.Enabled=!invalid;
         show.Text=dark?"Show now   F5":"Show   F5";
-        full.Text=fullscreen?"Exit full   F11":"Fullscreen   F11";
+        full.Text=exitFull?"Exit full   F11":"Fullscreen   F11";
         title.Text=mode.Text;
         bool hidden=mode.SelectedIndex==0 || mode.SelectedIndex==3;
         showObject.Enabled=!hidden;light.Enabled=mode.SelectedIndex>=4;

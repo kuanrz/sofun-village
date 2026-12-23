@@ -42,7 +42,7 @@ public partial class Desk {
             diagonal=UI.Input(p,"Diagonal","",0,114,148);
             units=UI.Pick(p,"Diagonal units",new[]{"inches","cm"},156,139,110);
             var screen=owner.routes[owner.route.SelectedIndex];
-            var size=screen.Length==0?Screen.PrimaryScreen.Bounds:screen[0].Bounds;
+            var size=screen.Length==0?owner.AutoDisplay():screen[0].Bounds;
             int w=size.Width*Math.Max(1,screen.Length),h=size.Height,a=w,b=h;
             while(b!=0){int t=a%b;a=b;b=t;}
             ratio=UI.Input(p,"Aspect ratio",(w/a)+":"+(h/a),278,114,174);

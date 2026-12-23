@@ -19,6 +19,7 @@ public class Choice : Button {
             if(changed && SelectedIndexChanged!=null)SelectedIndexChanged(this,EventArgs.Empty);
         }
     }
+    public int HiddenIndex=-1;
     public Choice(){
         FlatStyle=FlatStyle.Flat;FlatAppearance.BorderSize=0;
         TextAlign=ContentAlignment.MiddleLeft;Padding=new Padding(4,0,20,0);
@@ -27,6 +28,7 @@ public class Choice : Button {
     protected override void OnClick(EventArgs args){
         var popup=new ContextMenuStrip{Font=Font,ShowCheckMargin=true,ShowImageMargin=false};
         for(int i=0;i<Items.Count;i++){
+            if(i==HiddenIndex)continue;
             int id=i;
             var item=new ToolStripMenuItem(Items[i]){Checked=i==index};
             item.Click+=delegate{SelectedIndex=id;};
@@ -58,7 +60,8 @@ public partial class Desk : Form {
     string file;
     public Desk(bool test,string path) {
         testing=test; file=path;
-        Text="SOFUN Village   /   Projection desk";
+        Text="SPECTRE   /   Range projection";
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleMode=AutoScaleMode.None;
         KeyPreview=true;
         StartPosition=FormStartPosition.Manual;
@@ -128,7 +131,7 @@ public partial class Desk : Form {
             var targets=routes[route.SelectedIndex];
             if(r.Pattern!=0 && r.Pattern!=3 && (r.Fixture==4 || r.Fixture==5) && r.Artwork==null)
                 throw new FormatException("Choose Load picture or select an available figure.");
-            var size=targets.Length==0?Screen.PrimaryScreen.Bounds:targets[0].Bounds;
+            var size=targets.Length==0?AutoDisplay():targets[0].Bounds;
             var box=r.Bounds(size.Width*Math.Max(1,targets.Length),size.Height);
             info.ForeColor=UI.Sub;
             info.Text=r.Pattern==0?"Measure the highlighted square in fullscreen to verify scale.":
@@ -163,9 +166,25 @@ public partial class Desk : Form {
         }
         live=r;published=Fingerprint();dark=false;Apply();
     }
+    internal static Rectangle FullBounds(Rectangle primary,IEnumerable<Rectangle> others){
+        foreach(var bounds in others)if(!bounds.IntersectsWith(primary))return bounds;
+        return primary;
+    }
+    internal Rectangle AutoDisplay(){
+        return FullBounds(Screen.PrimaryScreen.Bounds,Screen.AllScreens.Where(s=>!s.Primary)
+            .OrderBy(s=>s.Bounds.Left).Select(s=>s.Bounds));
+    }
     public void Full(){
-        if(route.SelectedIndex!=0){Error("F11 is for the laptop preview only.");return;}
+        if(route.SelectedIndex!=0){
+            if(outputs.Count!=0)Stop();
+            else Present();
+            return;
+        }
         if(!fullscreen){
+            var destination=AutoDisplay();
+            if(destination!=Screen.PrimaryScreen.Bounds && destination.IntersectsWith(Bounds)){
+                Error("Move controls to the primary display first.");return;
+            }
             if(live==null){
                 if(RefreshDraft()==null)return;
                 Present();
@@ -177,7 +196,7 @@ public partial class Desk : Form {
             if(o.WindowState!=FormWindowState.Normal)o.WindowState=FormWindowState.Normal;
             prior=o.Bounds; o.Surface.Preview=false;
             o.FormBorderStyle=FormBorderStyle.None;
-            o.Bounds=Screen.PrimaryScreen.Bounds;
+            o.Bounds=destination;
             if(!testing){o.TopMost=true;o.Activate();}
             fullscreen=true;State();
         }else{

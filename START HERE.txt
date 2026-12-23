@@ -1,19 +1,18 @@
-﻿SOFUN Village | Windows x64
+SPECTRE | Windows x64
+Simulated Projection Environment for Calibrated Tactical Range Exercises
 
-Extract the entire folder. Double-click SOFUN Village.exe. No installer, network or projector required. The optional local-packs folder contains the original private phone screenshot. Keep it private. The executable works without it.
+Extract all files and open SPECTRE.exe. No installation or internet connection required.
 
-1. Click Calibrate. Use metres or inches for the room. Enter the lit width and height or the diagonal (inches or cm) and aspect ratio. Use the combined size of a wide display. Enter the perpendicular distance from the viewer to the screen, figure count and spacing. Review the position rings and apply to preview. The rings only appear in the guide.
-2. Choose Screen and Wall grid. Press F11 for laptop fullscreen. Check the marked square with a ruler. Esc returns to the controls. A windowed preview scales to fit. Change individual values later in Screen or Layout.
-3. Choose Indoor, Outdoor, Toa Payoh or Bukit Timah. View includes Bishan Park at night and the earlier illustrations. The camera and figures stay fixed. Choose Day, Morning or Night where available. Outdoor weather options are Clear, Rain, Fog and Rain + fog. Use Intensity to adjust moving weather from 0 to 100%. Rain + fog uses one slider for both. At 0% the effect stops. Simulated distance is in metres.
-4. Press Show (F5) to apply edits. F11 applies and fills the primary screen in laptop mode. F8 blanks or restores. Esc exits fullscreen or closes output.
-5. Choose Save as… and enter a name. Open Presets to recall it privately, then press Show. Saving under an existing name asks before replacing it. The last valid setup resumes automatically in laptop preview, including unsaved adjustments. Named presets stay unchanged until you save over them.
-5. With projectors, set Windows to Extend and keep the laptop primary. Select an external output in Screen, use Identify, then Show. Check the grid on the wall. Span expects equal resolution, equal physical tiles and no overlap. An ordinary HDMI splitter repeats one image.
+1. For a second screen, select Extend in Windows (Win + P). Keep the controls on your main display. F11 uses the leftmost extended display automatically or your main screen if it is the only one. Press F11 or Esc to return. Use Screen to select a specific display or span matching displays.
+2. Select Calibrate and enter the lit width and height, viewing distance, figure count and spacing. In Screen, choose Wall grid and press F11. Verify the marked square with a ruler. A windowed preview scales to fit.
+3. Open Presets for Outdoor range, Urban windows, Indoor range, Toa Payoh, Bukit Timah and Bishan Park at night. These scenes keep your room measurements, figure selection, layout and distance. Set weather and time in Scene.
+4. Choose Figure 11 or 12 in Scene. The embedded UK chart references measure 455 x 1145 mm and 455 x 560 mm respectively. SAF sizes and Figure 15 are unverified. Reset figure size restores the chart dimensions. A custom picture requires its measured width and height.
+5. Show (F5) applies edits. F8 blanks or restores the output. Esc returns from fullscreen or closes the output. Save as creates a named room preset. The last valid setup resumes in laptop preview. Existing SOFUN Village room settings are retained on this computer.
 
-The photo preview uses an approximate crop of the supplied screenshot. British comparison dimensions only. No verified SAF sizing or official figure pack. Distances affect the reference size. Backgrounds are photographs or generated illustrations with no surveyed depth. The camera is fixed. To screen is the perpendicular distance. Positive X is right, positive Y is up. Offset is horizontal percent of screen width.
+Photographs and illustrations have no surveyed depth. See SOURCES.txt for credits.
 
 FIGURES AND ARTWORK
-The supplied Figure 11 loads automatically if the original private file is present. The standalone app defaults to the UK Figure 11 chart. The chart entries are diagram extracts. The teal square and rectangle are test patterns.
-Edit Width and Height in Scene to match the full-size target. The supplied Figure 11 uses the UK chart dimensions as a starting point. UK Figure 11 is 455 x 1145 mm and UK Figure 12 is 455 x 560 mm. Reset figure size restores the chart values. Earlier saved profiles retain their dimensions.
+The square and rectangle are test patterns. Existing profiles retain their saved dimensions.
 Choose Load picture to import a PNG or JPEG up to 32 MB and 16 megapixels. Crop tightly before import. Use a transparent PNG for cutouts. Enter both full-size dimensions including any margins. The image fills those dimensions, so a mismatched aspect ratio stretches it. The app keeps a local copy in %LOCALAPPDATA%\SOFUN Village\pictures. Each preset records the active figure, size, layout, weather and scene. To transfer setups, close the app and copy room.txt and the presets and pictures folders from %LOCALAPPDATA%\SOFUN Village to the same location on the other PC. Back up any existing setups first.
 
 LARGE DISPLAYS

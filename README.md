@@ -1,4 +1,11 @@
-# SOFUN Village
+# SPECTRE
+
+Simulated Projection Environment for Calibrated Tactical Range Exercises
+
+## Laptop update · KUA-106
+
+Run `./build.ps1 -Test` to build SPECTRE.exe. The original SOFUN Village data folder is retained for compatibility. F11 uses the leftmost extended monitor by default or the primary screen when alone. Screen selects a particular monitor or span. The local scene presets change the view, time and weather privately while preserving calibration, layout, figure and distance. UK Figures 11 and 12 are embedded. SAF equivalence and Figure 15 remain unverified.
+
 
 Windows 3D range projection simulator · Projection prototype · [Linear](https://linear.app/kuanrz/project/sofun-village-da5d42c7cb52)
 

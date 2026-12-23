@@ -65,7 +65,28 @@ static class Checks {
             Check(Close(Room.Diagonal(254,16,9,false)[0],size[0]),"cm");
             Invalid(()=>Room.Diagonal(0,16,9,true));Invalid(()=>Room.Diagonal(100,0,9,true));
             using(var d=new Desk(true,temp)){
-                Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==(Images.Reference==null?1:4),"art default");
+                Check(d.draft.Frame.Artwork!=null && d.fixture.SelectedIndex==1,"art default");
+                Check((d.fixture.HiddenIndex==4)==(Images.Reference==null),"unavailable reference hidden");
+                Check(d.Icon!=null && d.Text.StartsWith("SPECTRE"),"desktop identity");
+                var primary=new Rectangle(0,0,1920,1080);
+                var external=new Rectangle(-1600,-100,1600,900);
+                Check(Desk.FullBounds(primary,new Rectangle[0])==primary,"single display fallback");
+                Check(Desk.FullBounds(primary,new[]{primary,external})==external,"extended display including negative origin");
+                d.Present();
+                var initial=d.live;
+                int[] scenes={9,10,8,14,15,16};
+                for(int i=0;i<Desk.Scenes.Length;i++){
+                    d.ApplyScene(i);
+                    var scene=d.draft.Frame;
+                    Check(scene.Pattern==scenes[i] && scene.Eye==initial.Eye && scene.Width==initial.Width &&
+                          scene.Range==initial.Range && scene.ObjectH==initial.ObjectH && d.live==initial,"private local scene "+i);
+                }
+                Check(d.draft.Frame.Light==2,"night preset");
+                d.ApplyScene(0);
+                Check(initial.Artwork!=null && initial.ObjectW==455 && initial.ObjectH==1145,"UK 11 embedded");
+                d.fixture.SelectedIndex=2;
+                Check(d.draft.Frame.Artwork!=null && d.draft.Frame.ObjectW==455 && d.draft.Frame.ObjectH==560,"UK 12 embedded");
+                d.Stop();
                 d.fixture.SelectedIndex=0;d.mode.SelectedIndex=9;d.Present();
                 Check(!d.Visible && d.outputs.Count==1 && !d.outputs[0].Visible && d.outputs[0].Surface.Preview,"hidden windows");
                 Directory.CreateDirectory(Path.GetDirectoryName(temp));
@@ -210,7 +231,7 @@ static class Checks {
                 d.Toggle();d.Go(1);d.Go(0);d.Full();
                 Check(d.dark && d.outputs[0].Surface.Frame==null,"fullscreen preserves blank");
                 d.Full();d.Toggle();
-                d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==Screen.PrimaryScreen.Bounds,"fullscreen");
+                d.Full();Check(d.fullscreen && !d.outputs[0].Surface.Preview && d.outputs[0].Bounds==d.AutoDisplay(),"fullscreen");
                 d.Full();Check(!d.fullscreen && d.outputs[0].Surface.Preview,"window restored");
                 var o=d.outputs[0];o.Surface.Size=new Size(800,450);
                 foreach(int view in new[]{0,1,2,3,4,5,6,7,8,9,10,12,13,14,15,16}){
@@ -333,6 +354,12 @@ static class Checks {
                         foreach(string art in Directory.GetFiles(dir,"*.img"))File.Delete(art);
                         Directory.Delete(dir);
                     }
+                }
+                d.Stop();
+                if(Screen.AllScreens.Length>1){
+                    d.route.SelectedIndex=1;d.Full();
+                    Check(d.outputs.Count==1 && d.outputs[0].Bounds==d.AutoDisplay() && !d.outputs[0].Surface.Preview,"F11 explicit monitor");
+                    d.Full();Check(d.live==null && d.outputs.Count==0,"F11 close external output");
                 }
                 d.ResetRoutes();d.body.Dispose();Check(d.live==null && d.outputs.Count==0 && d.route.SelectedIndex==0,"disconnect");
             }

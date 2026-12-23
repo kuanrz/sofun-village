@@ -198,7 +198,8 @@ public class Canvas : Panel {
 public class Output : Form {
     public Canvas Surface=new Canvas {Dock=DockStyle.Fill};
     public Output(bool preview,int index,int count) {
-        Text="SOFUN Village   /   Laptop preview • simulated scale";
+        Text="SPECTRE   /   Projection";
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.Manual;
         BackColor=Color.Black;
         AutoScaleMode=AutoScaleMode.None;

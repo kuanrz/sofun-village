@@ -81,9 +81,29 @@ public partial class Desk {
             form.ActiveControl=input;input.SelectAll();form.ShowDialog(this);
         }
     }
+    internal static readonly string[] Scenes={"Outdoor range","Urban windows","Indoor range","Toa Payoh","Bukit Timah","Bishan Park at night"};
+    static readonly int[] SceneViews={9,10,8,14,15,16};
+    internal void ApplyScene(int index){
+        // Scenes change the backdrop only. Retain room, figure scale, range and layout.
+        loading=true;
+        try{
+            mode.SelectedIndex=SceneViews[index];
+            light.SelectedIndex=index==5?2:index==4?1:0;
+            weather.SelectedIndex=0;
+            activeName="";
+        }finally{loading=false;}
+        RefreshDraft();
+    }
     void ChoosePreset(){
         var menu=new ContextMenuStrip{Font=Font,ShowCheckMargin=true,ShowImageMargin=false};
         menu.Closed+=delegate{BeginInvoke((Action)menu.Dispose);};
+        menu.Items.Add("Local scenes").Enabled=false;
+        for(int i=0;i<Scenes.Length;i++){
+            int scene=i;
+            menu.Items.Add(Scenes[i],null,delegate{ApplyScene(scene);});
+        }
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("My room presets").Enabled=false;
         menu.Items.Add("Save as…",null,delegate{SaveAs();});
         try{
             var names=Directory.Exists(Folder)?Directory.GetFiles(Folder,"p-*.txt").Select(x=>Path.GetFileNameWithoutExtension(x).Substring(2)).OrderBy(x=>x).ToArray():new string[0];
