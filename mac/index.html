@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src blob: data:">
+<title>SPECTRE</title><link rel="stylesheet" href="style.css"><body>
+<header><strong>⊕ &nbsp; SPECTRE</strong><button id="setup">Set up</button><button id="gallery">Scenes</button><button id="presets">Presets</button><button id="tools">Tools · F1</button><span id="status">Stopped</span></header>
+<main><section><div class="row"><h2 id="title">Outdoor range</h2><small>Private preview</small></div>
+<div id="screen"><canvas width="1280" height="720" aria-label="Private scene preview"></canvas></div>
+<div class="row"><button id="prev" aria-label="Previous scene">‹</button><div id="periods"></div><button id="next" aria-label="Next scene">›</button></div>
+<p id="summary"></p><p id="error" role="alert"></p></section>
+<aside><label>Output display<select id="route"></select></label><nav></nav><div id="controls"></div></aside></main>
+<footer><span id="pending"></span><button id="stop">Stop · Esc</button><button id="blank">Blank · F8</button><button id="apply">Preview · F5</button><button class="primary" id="full">Fullscreen · F11</button></footer>
+<dialog id="modal"></dialog>
+<script src="render.js"></script><script src="library.js"></script><script src="desk.js"></script></body></html>

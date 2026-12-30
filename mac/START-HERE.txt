@@ -1,0 +1,38 @@
+SPECTRE · macOS preview 1
+Simulated Projection Environment for Calibrated Tactical Range Exercises
+
+Choose arm64 for Apple silicon or x64 for Intel. Extract the ZIP and move
+SPECTRE.app to Applications. This preview is not Developer ID signed or
+notarized. macOS may block it. Follow your organisation's software policy.
+Keep the archive and the SHA-256 file. No installer or account is required.
+
+1. In Displays, extend the desktop and select native resolution. Turn off
+   mirroring. Select the output in SPECTRE. Auto chooses the first extended
+   display from the left, falling back to the main screen.
+2. Set up projects a measurement line or calculates size from a diagonal.
+   Under Screen, verify lit width, height, eye offsets and viewing distance.
+   Use Check grid on the actual projector. Both dimensions must be within
+   2%. Inspect edges, fine stripes and all seams. Recheck after moving
+   equipment. A single-screen trial cannot certify an external display.
+3. Choose a scene, time, range, figure and count. Edits stay private until
+   F5 applies them or F11 starts fullscreen. F8 blanks and silences the
+   output. Esc stops. F1 opens tools. Hold Fn if your Mac uses media keys.
+4. Use metres or inches. Figure sizes use mm in metric mode. For per-figure
+   spacing and heights enter one value or a space-separated list. Clear gaps
+   add half of each neighbouring shoulder width. Set the lower edge of the
+   lit area when measuring height from the floor.
+5. Presets exports either a setup archive or a room measurement file.
+   Use the matching import command. Both have the .spectre extension.
+   Setups include custom artwork or the private reference crop. Only share
+   with approved recipients. Replacement scenery travels separately.
+6. Tools opens local-packs. Add scene.jpg or scene.png for Local photo.
+   For a replacement render use the original scene stem, e.g. outdoor.jpg,
+   at 16:9 and at least 1920 pixels wide. Restart after changes. A private
+   figure11-reference.jpg is optional and must match the original checksum.
+7. Tools also offers recovery, diagnostics, weather testing and optional
+   GitHub update checks. For low frame rates, choose Eco or Still.
+
+This build has only been exercised with Electron on Windows. Mac startup,
+Retina scaling, display spanning, audio and physical projection are unverified.
+Artwork is illustrative. Verify measurements independently. See Tools for
+credits. Keep the Windows release available until you verify your setup.

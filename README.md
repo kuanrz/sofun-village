@@ -2,6 +2,8 @@
 
 Simulated Projection Environment for Calibrated Tactical Range Exercises
 
+[macOS preview for Apple silicon and Intel](mac/README.md) | [Download on GitHub](https://github.com/kuanrz/sofun-village/releases/tag/v0.12.0-mac.1)
+
 ## v0.12.0 · KUA-119
 
 All eleven scenes have new morning, day and night backgrounds. The outdoor surface and heritage paving use photogrammetry. Indoor lighting reflects off textured concrete. Urban and garden scenes use instanced foliage. The waterfront uses different real Singapore skyline photographs for daylight and night. These are composites with illustrative architecture and lighting. The camera, placement, output sizing, weather and single-background cache are unchanged. Integrated graphics laptops and physical projector calibration require separate field checks.
